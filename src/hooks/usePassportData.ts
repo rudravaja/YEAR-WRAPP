@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { DEMO_PASSPORT_DATA } from '../data/demoData';
 import { PassportData, validatePassportData } from '../data/passportSchema';
 
-const STORAGE_KEY = 'builder_passport_data_v1';
+const STORAGE_KEY = 'meetanshi_yearbook_data_v1';
 
 function loadInitialData(): PassportData {
   try {
@@ -11,16 +11,6 @@ function loadInitialData(): PassportData {
     const parsed = JSON.parse(raw);
     const result = validatePassportData(parsed);
     if (result.valid) {
-      const normalizedName = result.data.profile.name.trim().toLowerCase();
-      if (normalizedName === 'elena vance' || normalizedName === 'novaforge labs') {
-        return {
-          ...result.data,
-          profile: {
-            ...result.data.profile,
-            name: DEMO_PASSPORT_DATA.profile.name,
-          },
-        };
-      }
       return result.data;
     }
     return DEMO_PASSPORT_DATA;

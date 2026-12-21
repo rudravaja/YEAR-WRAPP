@@ -7,7 +7,7 @@ import { Navigation } from './components/ui/Navigation';
 import { DataEditor } from './components/ui/DataEditor';
 import { SharePanel, downloadSummaryImage } from './components/ui/SharePanel';
 
-const MAIN_SPREADS = 6;
+const MAIN_SPREADS = 7;
 const GALLERY_SPREADS = 4;
 
 interface BookNavState {
@@ -473,7 +473,7 @@ export function App() {
                 width: `${hoveredPhotoRect.width}px`,
                 height: `${hoveredPhotoRect.height}px`,
                 borderRadius: '10px',
-                border: '1.5px solid rgba(196, 181, 253, 0.75)',
+                border: '1.5px solid rgba(247, 107, 38, 0.8)',
                 pointerEvents: 'none',
                 zIndex: 23,
               }}
@@ -492,12 +492,12 @@ export function App() {
               border: photoClickActive
                 ? '2px solid rgba(255, 255, 255, 0.98)'
                 : hoveredPhotoRect.isHovered
-                  ? '2px solid rgba(236, 209, 148, 0.95)'
-                  : '2px solid rgba(236, 209, 148, 0.65)',
+                  ? '2px solid rgba(247, 107, 38, 0.98)'
+                  : '2px solid rgba(247, 107, 38, 0.72)',
               boxShadow: photoClickActive
-                ? '0 0 40px rgba(212, 175, 99, 0.65), inset 0 0 20px rgba(255, 255, 255, 0.3)'
+                ? '0 0 40px rgba(247, 107, 38, 0.65), inset 0 0 20px rgba(255, 255, 255, 0.3)'
                 : hoveredPhotoRect.isHovered
-                  ? '0 12px 32px rgba(139, 92, 246, 0.42), 0 0 22px rgba(212, 175, 99, 0.42)'
+                  ? '0 12px 32px rgba(247, 107, 38, 0.45), 0 0 22px rgba(247, 107, 38, 0.35)'
                   : undefined,
               transform: photoClickActive
                 ? 'scale(0.975)'
@@ -525,12 +525,12 @@ export function App() {
                 width: '48%',
                 height: '100%',
                 background:
-                  'linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,248,230,0.22) 50%, rgba(255,255,255,0) 100%)',
+                  'linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,244,236,0.22) 50%, rgba(255,255,255,0) 100%)',
                 pointerEvents: 'none',
               }}
             />
 
-            {/* Always-visible centered "CLICK TO EXPLORE ↗" pill with animated click icon */}
+            {/* Always-visible centered "EXPLORE COMPANY MOMENTS ↗" pill with animated click icon */}
             <span
               className={`font-mono-code${!hoveredPhotoRect.isHovered && !photoClickActive ? ' photo-pill-float' : ''}`}
               style={{
@@ -541,18 +541,18 @@ export function App() {
                 padding: isMobile ? '5px 11px' : '6px 14px',
                 borderRadius: '999px',
                 background: hoveredPhotoRect.isHovered
-                  ? 'rgba(22, 18, 34, 0.96)'
-                  : 'rgba(15, 13, 20, 0.9)',
+                  ? 'rgba(24, 24, 27, 0.96)'
+                  : 'rgba(18, 18, 20, 0.9)',
                 border: hoveredPhotoRect.isHovered
-                  ? '1px solid rgba(236, 209, 148, 0.92)'
-                  : '1px solid rgba(236, 209, 148, 0.68)',
+                  ? '1px solid rgba(247, 107, 38, 0.95)'
+                  : '1px solid rgba(247, 107, 38, 0.72)',
                 boxShadow: hoveredPhotoRect.isHovered
-                  ? '0 8px 24px rgba(139, 92, 246, 0.45), 0 0 14px rgba(212, 175, 99, 0.35)'
-                  : '0 6px 18px rgba(0, 0, 0, 0.55), 0 0 12px rgba(212, 175, 99, 0.22)',
-                color: hoveredPhotoRect.isHovered ? '#ffffff' : '#f7e7be',
-                fontSize: isMobile ? '10px' : '11px',
+                  ? '0 8px 24px rgba(247, 107, 38, 0.45)'
+                  : '0 6px 18px rgba(0, 0, 0, 0.55), 0 0 12px rgba(247, 107, 38, 0.22)',
+                color: '#FFFFFF',
+                fontSize: isMobile ? '9.5px' : '10.5px',
                 fontWeight: 600,
-                letterSpacing: '0.08em',
+                letterSpacing: '0.07em',
                 backdropFilter: 'blur(8px)',
                 transform: hoveredPhotoRect.isHovered ? 'translateY(-2px) scale(1.05)' : undefined,
                 transition: 'all 0.25s cubic-bezier(0.22, 1, 0.36, 1)',
@@ -567,16 +567,16 @@ export function App() {
                   width: '18px',
                   height: '18px',
                   borderRadius: '999px',
-                  background: 'rgba(212, 175, 99, 0.22)',
+                  background: 'rgba(247, 107, 38, 0.26)',
                 }}
               >
                 <MousePointerClick
                   size={isMobile ? 11 : 12}
-                  color="#f7e7be"
+                  color="#F76B26"
                 />
               </span>
-              CLICK TO EXPLORE
-              <ArrowUpRight size={13} color={hoveredPhotoRect.isHovered ? '#ddd6fe' : '#ecd194'} />
+              EXPLORE COMPANY MOMENTS
+              <ArrowUpRight size={13} color="#F76B26" />
             </span>
           </div>
         </>

@@ -39,7 +39,7 @@ export const DataEditor: React.FC<DataEditorProps> = ({
   onExportJson,
   onClose,
 }) => {
-  const [tab, setTab] = useState<'profile' | 'stats' | 'projects' | 'json'>('profile');
+  const [tab, setTab] = useState<'internship' | 'profile' | 'stats' | 'projects' | 'json'>('internship');
   const [jsonText, setJsonText] = useState(() => JSON.stringify(data, null, 2));
   const [errors, setErrors] = useState<string[]>([]);
   const [statusMsg, setStatusMsg] = useState<string>('');
@@ -182,7 +182,7 @@ export const DataEditor: React.FC<DataEditorProps> = ({
             flexWrap: 'wrap',
           }}
         >
-          {(['profile', 'stats', 'projects', 'json'] as const).map((t) => (
+          {(['internship', 'profile', 'stats', 'projects', 'json'] as const).map((t) => (
             <button
               key={t}
               type="button"
@@ -210,6 +210,269 @@ export const DataEditor: React.FC<DataEditorProps> = ({
 
         {/* Body */}
         <div className="custom-scroll" style={{ flex: 1, overflowY: 'auto', padding: '18px 20px' }}>
+          {tab === 'internship' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+              <div>
+                <label style={labelStyle}>INTERN NAME</label>
+                <input
+                  type="text"
+                  placeholder="Enter your full name"
+                  style={inputStyle}
+                  value={data.internship?.internName || ''}
+                  onChange={(e) =>
+                    onUpdate({
+                      ...data,
+                      isDemo: false,
+                      internship: {
+                        internName: e.target.value,
+                        internshipRole: data.internship?.internshipRole || '',
+                        startDate: data.internship?.startDate || '',
+                        skillsLearned: data.internship?.skillsLearned || [],
+                        technologiesExplored: data.internship?.technologiesExplored || [],
+                        tasksCompleted: data.internship?.tasksCompleted || [],
+                        projectsWorkedOn: data.internship?.projectsWorkedOn || [],
+                        memorableMoments: data.internship?.memorableMoments || '',
+                        keyTakeaways: data.internship?.keyTakeaways || '',
+                      },
+                    })
+                  }
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>INTERNSHIP ROLE</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Magento / Shopify Intern"
+                  style={inputStyle}
+                  value={data.internship?.internshipRole || ''}
+                  onChange={(e) =>
+                    onUpdate({
+                      ...data,
+                      isDemo: false,
+                      internship: {
+                        ...(data.internship || {
+                          internName: '',
+                          internshipRole: '',
+                          startDate: '',
+                          skillsLearned: [],
+                          technologiesExplored: [],
+                          tasksCompleted: [],
+                          projectsWorkedOn: [],
+                          memorableMoments: '',
+                          keyTakeaways: '',
+                        }),
+                        internshipRole: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>INTERNSHIP START DATE</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Jan 2026"
+                  style={inputStyle}
+                  value={data.internship?.startDate || ''}
+                  onChange={(e) =>
+                    onUpdate({
+                      ...data,
+                      isDemo: false,
+                      internship: {
+                        ...(data.internship || {
+                          internName: '',
+                          internshipRole: '',
+                          startDate: '',
+                          skillsLearned: [],
+                          technologiesExplored: [],
+                          tasksCompleted: [],
+                          projectsWorkedOn: [],
+                          memorableMoments: '',
+                          keyTakeaways: '',
+                        }),
+                        startDate: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>SKILLS LEARNED (COMMA-SEPARATED)</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Debugging, Git workflow, Code review"
+                  style={inputStyle}
+                  value={(data.internship?.skillsLearned || []).join(', ')}
+                  onChange={(e) =>
+                    onUpdate({
+                      ...data,
+                      isDemo: false,
+                      internship: {
+                        ...(data.internship || {
+                          internName: '',
+                          internshipRole: '',
+                          startDate: '',
+                          skillsLearned: [],
+                          technologiesExplored: [],
+                          tasksCompleted: [],
+                          projectsWorkedOn: [],
+                          memorableMoments: '',
+                          keyTakeaways: '',
+                        }),
+                        skillsLearned: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
+                      },
+                    })
+                  }
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>TECHNOLOGIES EXPLORED (COMMA-SEPARATED)</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Magento 2, Shopify, React"
+                  style={inputStyle}
+                  value={(data.internship?.technologiesExplored || []).join(', ')}
+                  onChange={(e) =>
+                    onUpdate({
+                      ...data,
+                      isDemo: false,
+                      internship: {
+                        ...(data.internship || {
+                          internName: '',
+                          internshipRole: '',
+                          startDate: '',
+                          skillsLearned: [],
+                          technologiesExplored: [],
+                          tasksCompleted: [],
+                          projectsWorkedOn: [],
+                          memorableMoments: '',
+                          keyTakeaways: '',
+                        }),
+                        technologiesExplored: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
+                      },
+                    })
+                  }
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>TASKS COMPLETED (COMMA-SEPARATED)</label>
+                <input
+                  type="text"
+                  placeholder="e.g. UI fixes, Extension testing"
+                  style={inputStyle}
+                  value={(data.internship?.tasksCompleted || []).join(', ')}
+                  onChange={(e) =>
+                    onUpdate({
+                      ...data,
+                      isDemo: false,
+                      internship: {
+                        ...(data.internship || {
+                          internName: '',
+                          internshipRole: '',
+                          startDate: '',
+                          skillsLearned: [],
+                          technologiesExplored: [],
+                          tasksCompleted: [],
+                          projectsWorkedOn: [],
+                          memorableMoments: '',
+                          keyTakeaways: '',
+                        }),
+                        tasksCompleted: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
+                      },
+                    })
+                  }
+                />
+              </div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={labelStyle}>PROJECTS WORKED ON (COMMA-SEPARATED)</label>
+                <input
+                  type="text"
+                  placeholder="List projects you contributed to"
+                  style={inputStyle}
+                  value={(data.internship?.projectsWorkedOn || []).join(', ')}
+                  onChange={(e) =>
+                    onUpdate({
+                      ...data,
+                      isDemo: false,
+                      internship: {
+                        ...(data.internship || {
+                          internName: '',
+                          internshipRole: '',
+                          startDate: '',
+                          skillsLearned: [],
+                          technologiesExplored: [],
+                          tasksCompleted: [],
+                          projectsWorkedOn: [],
+                          memorableMoments: '',
+                          keyTakeaways: '',
+                        }),
+                        projectsWorkedOn: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
+                      },
+                    })
+                  }
+                />
+              </div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={labelStyle}>MEMORABLE MOMENTS</label>
+                <textarea
+                  rows={2}
+                  placeholder="Share your favorite team moments at Meetanshi"
+                  style={inputStyle}
+                  value={data.internship?.memorableMoments || ''}
+                  onChange={(e) =>
+                    onUpdate({
+                      ...data,
+                      isDemo: false,
+                      internship: {
+                        ...(data.internship || {
+                          internName: '',
+                          internshipRole: '',
+                          startDate: '',
+                          skillsLearned: [],
+                          technologiesExplored: [],
+                          tasksCompleted: [],
+                          projectsWorkedOn: [],
+                          memorableMoments: '',
+                          keyTakeaways: '',
+                        }),
+                        memorableMoments: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={labelStyle}>KEY TAKEAWAYS</label>
+                <textarea
+                  rows={2}
+                  placeholder="Summarize your biggest learnings"
+                  style={inputStyle}
+                  value={data.internship?.keyTakeaways || ''}
+                  onChange={(e) =>
+                    onUpdate({
+                      ...data,
+                      isDemo: false,
+                      internship: {
+                        ...(data.internship || {
+                          internName: '',
+                          internshipRole: '',
+                          startDate: '',
+                          skillsLearned: [],
+                          technologiesExplored: [],
+                          tasksCompleted: [],
+                          projectsWorkedOn: [],
+                          memorableMoments: '',
+                          keyTakeaways: '',
+                        }),
+                        keyTakeaways: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </div>
+            </div>
+          )}
+
           {tab === 'profile' && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
               <div>
