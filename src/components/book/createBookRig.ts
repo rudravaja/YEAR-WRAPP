@@ -93,6 +93,7 @@ export interface BookRig {
   syncBookPages: (activeSpread: number, isOpen: boolean, closedSide: 'front' | 'back') => void;
   assignTurnTextures: (fromSpread: number, toSpread: number, dir: 1 | -1) => void;
   updateTextures: (next: BookRigTextures) => void;
+  updatePageTexture: (pageNumber: number, tex: THREE.CanvasTexture) => void;
   stepCoverAndShadows: (dt: number) => number;
   dispose: () => void;
 }
@@ -554,6 +555,12 @@ export function createBookRig(
     dirty = true;
   };
 
+  const updatePageTexture = (pageNumber: number, tex: THREE.CanvasTexture) => {
+    textures.pages[pageNumber]?.dispose();
+    textures.pages[pageNumber] = tex;
+    dirty = true;
+  };
+
   const stepCoverAndShadows = (dt: number): number => {
     const coverStiff = 78;
     const coverDampCoef = 18.8;
@@ -690,6 +697,7 @@ export function createBookRig(
     syncBookPages,
     assignTurnTextures,
     updateTextures,
+    updatePageTexture,
     stepCoverAndShadows,
     dispose,
   };

@@ -92,6 +92,18 @@ export interface FutureGoal {
   description: string;
 }
 
+export interface InternshipJourney {
+  internName: string;
+  internshipRole: string;
+  startDate: string;
+  skillsLearned: string[];
+  technologiesExplored: string[];
+  tasksCompleted: string[];
+  projectsWorkedOn: string[];
+  memorableMoments: string;
+  keyTakeaways: string;
+}
+
 export interface PassportData {
   isDemo: boolean;
   year: number;
@@ -103,6 +115,7 @@ export interface PassportData {
   promptJourney: PromptJourney;
   tools: ToolItem[];
   futureGoals: FutureGoal[];
+  internship?: InternshipJourney;
   closingNote: string;
 }
 

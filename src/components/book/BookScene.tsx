@@ -8,7 +8,9 @@ import {
   createSpineTexture,
   createPaperEdgeTexture,
   createPageTexture,
+  updatePage5StatsTexture,
   FEATURED_PHOTO_UV,
+  MainBookAssets,
 } from '../../utils/bookTextures';
 import {
   createGalleryCoverTexture,
@@ -137,16 +139,40 @@ export const BookScene: React.FC<BookSceneProps> = ({
   const [photoLoadTick, setPhotoLoadTick] = React.useState(0);
   const galleryImgsRef = useRef<(HTMLImageElement | null)[]>([]);
   const featuredCoverImgRef = useRef<HTMLImageElement | null>(null);
-  const galleryPrologueImgRef = useRef<HTMLImageElement | null>(null);
+  const mainAssetsRef = useRef<MainBookAssets>({});
+  const statsAnimRef = useRef({
+    progress: 1,
+    active: false,
+    wasOnStatsSpread: false,
+    lastStepTime: 0,
+  });
 
   useEffect(() => {
     let active = true;
-    const bpImg = new Image();
-    bpImg.onload = () => {
-      galleryPrologueImgRef.current = bpImg;
-      if (active) setPhotoLoadTick((t) => t + 1);
-    };
-    bpImg.src = '/gallery/custom-blackpanther.jpg';
+    const assetSources: [keyof MainBookAssets, string][] = [
+      ['logo', '/meetanshi/logo.png'],
+      ['ceo', '/meetanshi/ceo.png'],
+      ['mit', '/meetanshi/mit-mascot.png'],
+      ['team', '/meetanshi/nine-year-team.jpg'],
+      ['anniversary', '/meetanshi/9th-anniversary.jpg'],
+      ['gir', '/meetanshi/gir-forest-2026.jpg'],
+      ['meetup', '/meetanshi/digital-meetup.jpg'],
+      ['treeNation', '/meetanshi/tree-nation.jpg'],
+      ['shopifyApp', '/ecommerce/shopify-offer.jpg'],
+      ['magentoDev', '/ecommerce/magento-dev-2.jpg'],
+      ['ecommerceCode', '/ecommerce/ecommerce-code.jpg'],
+      ['ecommerceAnalytics', '/ecommerce/ecommerce-analytics.jpg'],
+      ['shopifyStore', '/ecommerce/shopify-store-1.jpg'],
+    ];
+
+    assetSources.forEach(([key, src]) => {
+      const img = new Image();
+      img.onload = () => {
+        mainAssetsRef.current[key] = img;
+        if (active) setPhotoLoadTick((t) => t + 1);
+      };
+      img.src = src;
+    });
 
     if (PHOTO_STORY_DATA.featuredCoverSrc) {
       const fImg = new Image();
@@ -186,16 +212,13 @@ export const BookScene: React.FC<BookSceneProps> = ({
   const buildMainTextures = useCallback(
     (d: PassportData): BookRigTextures => {
       const pages: Record<number, THREE.CanvasTexture> = {};
-      for (let i = 1; i <= 12; i++) {
-        pages[i] = createPageTexture(
-          i,
-          d,
-          i === 12 ? [featuredCoverImgRef.current || galleryImgsRef.current[0]] : undefined
-        );
+      const assets = mainAssetsRef.current;
+      for (let i = 1; i <= 14; i++) {
+        pages[i] = createPageTexture(i, d, assets, statsAnimRef.current.progress);
       }
       return {
-        frontCover: createFrontCoverTexture(d),
-        backCover: createBackCoverTexture(d),
+        frontCover: createFrontCoverTexture(d, assets),
+        backCover: createBackCoverTexture(d, assets),
         spine: createSpineTexture(d.year),
         pages,
       };
@@ -210,11 +233,11 @@ export const BookScene: React.FC<BookSceneProps> = ({
         i,
         year,
         galleryImgsRef.current,
-        galleryPrologueImgRef.current || featuredCoverImgRef.current
+        featuredCoverImgRef.current
       );
     }
     return {
-      frontCover: createGalleryCoverTexture(year),
+      frontCover: createGalleryCoverTexture(year, mainAssetsRef.current.logo),
       backCover: createGalleryBackCoverTexture(year),
       spine: createGallerySpineTexture(year),
       pages,
@@ -633,7 +656,7 @@ export const BookScene: React.FC<BookSceneProps> = ({
     const coverShadowTex = new THREE.CanvasTexture(shadowCanvas);
 
     // Create both persistent 3D book rigs inside the single shared scene
-    const mainRig = createBookRig('main', 12, 6, buildMainTextures(data), edgeTex, coverShadowTex);
+    const mainRig = createBookRig('main', 14, 7, buildMainTextures(data), edgeTex, coverShadowTex);
     const galleryRig = createBookRig('gallery', 8, 4, buildGalleryTextures(data.year), edgeTex, coverShadowTex);
     mainRig.state.logicalSpread = propsRef.current.mainState.spread;
     galleryRig.state.logicalSpread = propsRef.current.galleryState.spread;
@@ -1478,6 +1501,52 @@ export const BookScene: React.FC<BookSceneProps> = ({
 
       if (mainRig.root.visible) stepTurningRig(mainRig, p.mainState, true, dt);
       if (galleryRig.root.visible) stepTurningRig(galleryRig, p.galleryState, false, dt);
+
+      // Animate Chapter 5 (Page 5) achievement numbers smoothly when Spread 2 becomes visible
+      const isTurningToStats =
+        p.activeBook === 'main' &&
+        p.mainState.isOpen &&
+        mainRig.state.isTurning &&
+        mainRig.state.turnToSpread === 2;
+      const isSettledOnStats =
+        p.activeBook === 'main' &&
+        p.mainState.isOpen &&
+        !mainRig.state.isTurning &&
+        mainRig.state.logicalSpread === 2;
+      const onStatsSpread = isTurningToStats || isSettledOnStats;
+
+      const sa = statsAnimRef.current;
+      if (onStatsSpread && !sa.wasOnStatsSpread) {
+        sa.wasOnStatsSpread = true;
+        sa.active = true;
+        sa.progress = 0.04;
+        sa.lastStepTime = 0;
+      } else if (!onStatsSpread) {
+        sa.wasOnStatsSpread = false;
+        if (sa.active) {
+          sa.active = false;
+          sa.progress = 1;
+          updatePage5StatsTexture(mainRig.textures.pages[5], 1);
+        }
+      }
+
+      if (sa.active) {
+        if (isTurningToStats) {
+          // Keep animating continuously while the page is turning, never finishing before it settles
+          sa.progress = Math.min(0.85, sa.progress + dt * 0.55);
+        } else {
+          // Finish smoothly once the page has landed and settled on the other side
+          sa.progress = Math.min(1, sa.progress + dt / 0.45);
+        }
+
+        if (now - sa.lastStepTime >= 45 || (!isTurningToStats && sa.progress >= 1)) {
+          sa.lastStepTime = now;
+          updatePage5StatsTexture(mainRig.textures.pages[5], sa.progress);
+          if (!isTurningToStats && sa.progress >= 1) {
+            sa.active = false;
+          }
+        }
+      }
 
       const mainSide = p.mainState;
       const coverSettled =

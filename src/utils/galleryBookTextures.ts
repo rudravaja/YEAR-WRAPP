@@ -1,20 +1,31 @@
 import * as THREE from 'three';
 import { PHOTO_STORY_DATA } from '../data/photoStoryData';
 
-const INK = '#24232B';
-const SLATE = '#5A5A6B';
-const MUTED = '#696979';
-const LAVENDER = '#A78BFA';
-const LAVENDER_SOFT = 'rgba(167, 139, 250, 0.16)';
-const PINK = '#F5B8D0';
-const PINK_SOFT = 'rgba(245, 184, 208, 0.24)';
-const MINT_SOFT = 'rgba(167, 220, 203, 0.24)';
-const CREAM_SOFT = 'rgba(255, 240, 194, 0.58)';
+const INK = '#18181B';
+const SLATE = '#4B4B56';
+const MUTED = '#6B6B78';
+const ORANGE = '#F76B26';
+const ORANGE_DARK = '#D95314';
+const ORANGE_SOFT = 'rgba(247, 107, 38, 0.12)';
+const ORANGE_BORDER = 'rgba(247, 107, 38, 0.35)';
+const GREY_SOFT = '#F4F5F7';
 
-const FONT_HEAD = '"Space Grotesk", "Plus Jakarta Sans", sans-serif';
+const FONT_HEAD = '"Space Grotesk", "Plus Jakarta Sans", Inter, sans-serif';
 const FONT_BODY = '"DM Sans", Inter, sans-serif';
-const FONT_LABEL = '"Plus Jakarta Sans", "Space Grotesk", sans-serif';
+const FONT_LABEL = '"Plus Jakarta Sans", "Space Grotesk", Inter, sans-serif';
 const FONT_MONO = '"JetBrains Mono", monospace';
+
+function drawTriangle(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, color = ORANGE) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - size * 0.58);
+  ctx.lineTo(cx + size * 0.56, cy + size * 0.42);
+  ctx.lineTo(cx - size * 0.56, cy + size * 0.42);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
 
 function drawCoverCloth(ctx: CanvasRenderingContext2D, w: number, h: number) {
   const grad = ctx.createLinearGradient(0, 0, w, h);
@@ -45,7 +56,7 @@ function drawCoverHoles(ctx: CanvasRenderingContext2D, x: number, h: number) {
   }
 }
 
-export function createGalleryCoverTexture(year: number): THREE.CanvasTexture {
+export function createGalleryCoverTexture(year: number, _logoImg?: HTMLImageElement | null): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 1360;
@@ -75,7 +86,7 @@ export function createGalleryCoverTexture(year: number): THREE.CanvasTexture {
   ctx.beginPath();
   ctx.arc(cx, 410, 96, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.strokeStyle = LAVENDER;
+  ctx.strokeStyle = '#A78BFA';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(cx, 410, 68, 0, Math.PI * 2);
@@ -152,11 +163,11 @@ export function createGallerySpineTexture(year: number): THREE.CanvasTexture {
   ctx.save();
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.rotate(-Math.PI / 2);
-  ctx.fillStyle = '#ecd194';
+  ctx.fillStyle = '#FFFFFF';
   ctx.font = `700 28px ${FONT_HEAD}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(`MY PHOTO COLLECTION · ${year}`, 0, 0);
+  ctx.fillText(`MEETANSHI MEMORIES · ${year}`, 0, 0);
   ctx.restore();
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -199,11 +210,11 @@ function drawPill(
   border?: string
 ) {
   ctx.save();
-  ctx.font = `700 16px ${FONT_LABEL}`;
+  ctx.font = `700 15px ${FONT_LABEL}`;
   const w = ctx.measureText(text).width + 26;
   roundBox(ctx, x, y, w, 32, 999, bg, border, 1.5);
   ctx.fillStyle = fg;
-  ctx.fillText(text, x + 13, y + 22);
+  ctx.fillText(text, x + 13, y + 21);
   ctx.restore();
 }
 
@@ -216,11 +227,9 @@ function drawPhotoSlot(
   h: number,
   title: string,
   caption: string,
-  tag: string,
-  tagBg: string,
-  tagFg: string
+  tag: string
 ) {
-  roundBox(ctx, x, y, w, h, 18, '#FFFFFF', 'rgba(36, 35, 43, 0.12)', 1.5);
+  roundBox(ctx, x, y, w, h, 18, '#FFFFFF', 'rgba(24, 24, 27, 0.12)', 1.5);
   const imgH = h - 104;
   ctx.save();
   ctx.beginPath();
@@ -230,35 +239,36 @@ function drawPhotoSlot(
     const iw = img.naturalWidth;
     const ih = img.naturalHeight;
     const bw = w - 24;
-    const scale = Math.max(bw / iw, imgH / ih);
+    const scale = Math.min(bw / iw, imgH / ih);
     const dw = iw * scale;
     const dh = ih * scale;
+    ctx.fillStyle = GREY_SOFT;
+    ctx.fillRect(x + 12, y + 12, bw, imgH);
     ctx.drawImage(img, x + 12 + (bw - dw) / 2, y + 12 + (imgH - dh) / 2, dw, dh);
   } else {
-    ctx.fillStyle = LAVENDER_SOFT;
+    ctx.fillStyle = GREY_SOFT;
     ctx.fillRect(x + 12, y + 12, w - 24, imgH);
   }
   ctx.restore();
 
-  // High-contrast solid frosted pill so text is always crisp over dark or bright photos
-  drawPill(ctx, x + 22, y + 22, tag, 'rgba(255, 253, 248, 0.96)', tagFg, tagBg);
+  drawPill(ctx, x + 22, y + 22, tag, 'rgba(255, 255, 255, 0.96)', ORANGE_DARK, ORANGE_BORDER);
   ctx.fillStyle = INK;
   ctx.font = `700 24px ${FONT_HEAD}`;
   ctx.fillText(title, x + 16, y + imgH + 46);
-  ctx.fillStyle = '#3A3947';
-  ctx.font = `500 19px ${FONT_BODY}`;
+  ctx.fillStyle = SLATE;
+  ctx.font = `400 18px ${FONT_BODY}`;
   ctx.fillText(caption.slice(0, 68) + (caption.length > 68 ? '…' : ''), x + 16, y + imgH + 78);
 }
 
 const GALLERY_PAGE_META: Record<number, { chapter: string; title: string }> = {
-  1: { chapter: 'PROLOGUE', title: 'MY MARVEL COLLECTION' },
-  2: { chapter: 'AVENGERS · EARTH-616', title: 'SPIDER-MAN & IRON MAN' },
-  3: { chapter: 'GUARDIANS · COSMOS', title: 'GROOT & GALAXY HEROES' },
-  4: { chapter: 'ORIGINS · MULTIVERSE', title: 'COMICS & LEGENDS' },
-  5: { chapter: 'DOOMSDAY & ASGARD', title: 'DOCTOR DOOM & THOR' },
-  6: { chapter: 'MULTIVERSE & ANIME', title: 'LOKI & BLACK CLOVER' },
-  7: { chapter: 'SCRAPBOOK', title: 'MARVEL CONTACT SHEET' },
-  8: { chapter: 'INDEX', title: 'CHARACTER ARCHIVE' },
+  1: { chapter: 'PROLOGUE', title: 'MEETANSHI MEMORIES' },
+  2: { chapter: 'CELEBRATIONS & TRIPS', title: '9TH YEAR & SASAN GIR' },
+  3: { chapter: 'COMMUNITY & WORKSPACE', title: 'MEET MAGENTO & NEW HQ' },
+  4: { chapter: 'TEAM & SUSTAINABILITY', title: 'MIT CREW & TREE-NATION' },
+  5: { chapter: 'MILESTONES & OUTINGS', title: 'MEETUP & LONAVALA' },
+  6: { chapter: 'HERITAGE & ANNIVERSARIES', title: 'UDAIPUR & 5TH YEAR' },
+  7: { chapter: 'SCRAPBOOK', title: 'COMPANY CONTACT SHEET' },
+  8: { chapter: 'ARCHIVE INDEX', title: 'MEMORIES DIRECTORY' },
 };
 
 export function createGalleryPageTexture(
@@ -273,15 +283,15 @@ export function createGalleryPageTexture(
   const ctx = canvas.getContext('2d')!;
 
   const bg = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-  bg.addColorStop(0, '#FFFDF8');
-  bg.addColorStop(1, '#F5EFE2');
+  bg.addColorStop(0, '#FFFFFF');
+  bg.addColorStop(1, '#F5F6F8');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = 'rgba(36, 35, 43, 0.04)';
-  for (let gx = 40; gx < canvas.width - 30; gx += 28) {
-    for (let gy = 40; gy < canvas.height - 30; gy += 28) {
-      ctx.fillRect(gx, gy, 2, 2);
+  ctx.fillStyle = 'rgba(24, 24, 27, 0.04)';
+  for (let gx = 48; gx < canvas.width - 36; gx += 30) {
+    for (let gy = 48; gy < canvas.height - 36; gy += 30) {
+      ctx.fillRect(gx, gy, 1.8, 1.8);
     }
   }
 
@@ -291,7 +301,7 @@ export function createGalleryPageTexture(
   const endPunchY = canvas.height - 99;
   for (let i = 0; i < 16; i++) {
     const py = startPunchY + i * ((endPunchY - startPunchY) / 15);
-    ctx.fillStyle = '#14110e';
+    ctx.fillStyle = '#121214';
     ctx.beginPath();
     ctx.arc(punchX, py, 9.5, 0, Math.PI * 2);
     ctx.fill();
@@ -301,37 +311,37 @@ export function createGalleryPageTexture(
   const rightPad = isLeft ? 102 : 74;
   const contentW = canvas.width - leftPad - rightPad;
 
-  const meta = GALLERY_PAGE_META[pageNumber] || { chapter: 'GALLERY', title: 'COLLECTION' };
-  drawPill(ctx, leftPad, 76, meta.chapter, LAVENDER_SOFT, '#5B3CC4');
+  const meta = GALLERY_PAGE_META[pageNumber] || { chapter: 'GALLERY', title: 'MEMORIES' };
+  drawPill(ctx, leftPad, 74, meta.chapter, ORANGE_SOFT, ORANGE_DARK, ORANGE_BORDER);
   ctx.textAlign = 'right';
   ctx.fillStyle = MUTED;
-  ctx.font = `700 18px ${FONT_MONO}`;
-  ctx.fillText(`// ${year}`, canvas.width - rightPad, 98);
+  ctx.font = `700 17px ${FONT_MONO}`;
+  ctx.fillText(`MEETANSHI · ${year}`, canvas.width - rightPad, 96);
   ctx.textAlign = 'left';
 
   ctx.fillStyle = INK;
   ctx.font = `700 48px ${FONT_HEAD}`;
   ctx.fillText(meta.title, leftPad, 168);
 
-  ctx.fillStyle = LAVENDER;
-  ctx.fillRect(leftPad, 192, 64, 4);
-  ctx.fillStyle = PINK;
-  ctx.fillRect(leftPad + 70, 192, 28, 4);
+  drawTriangle(ctx, leftPad + 12, 196, 18, ORANGE);
+  ctx.fillStyle = ORANGE;
+  ctx.fillRect(leftPad + 30, 193, 92, 4);
 
   const photos = PHOTO_STORY_DATA.photos;
   const y = 242;
 
   if (pageNumber === 1) {
-    roundBox(ctx, leftPad, y, contentW, 210, 20, CREAM_SOFT, 'rgba(167, 139, 250, 0.35)', 1.5);
-    ctx.fillStyle = INK;
+    roundBox(ctx, leftPad, y, contentW, 210, 20, '#121214');
+    drawTriangle(ctx, leftPad + contentW - 80, y + 105, 130, 'rgba(247, 107, 38, 0.16)');
+    ctx.fillStyle = '#FFFFFF';
     ctx.font = `700 32px ${FONT_HEAD}`;
-    ctx.fillText('A Marvel Character Archive', leftPad + 28, y + 66);
-    ctx.fillStyle = SLATE;
-    ctx.font = `500 22px ${FONT_BODY}`;
-    ctx.fillText('Ten iconic heroes, comic origins & multiverse captures.', leftPad + 28, y + 118);
-    ctx.fillStyle = '#5B3CC4';
+    ctx.fillText('Inside Life at Meetanshi', leftPad + 28, y + 66);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+    ctx.font = `400 22px ${FONT_BODY}`;
+    ctx.fillText('Authentic company milestones, events, team trips & culture.', leftPad + 28, y + 118);
+    ctx.fillStyle = ORANGE;
     ctx.font = `600 18px ${FONT_MONO}`;
-    ctx.fillText('TURN THE PAGE TO EXPLORE ALL 10 PHOTOGRAPHS →', leftPad + 28, y + 172);
+    ctx.fillText('TURN THE PAGE TO EXPLORE ALL 10 MEMORIES →', leftPad + 28, y + 172);
 
     drawPhotoSlot(
       ctx,
@@ -340,19 +350,17 @@ export function createGalleryPageTexture(
       y + 244,
       contentW,
       780,
-      "Black Panther (T'Challa)",
-      'Vibranium-weave suit glowing with kinetic energy from Wakanda.',
-      'WAKANDA · KING',
-      PINK_SOFT,
-      '#9D2E5D'
+      'Magento & Shopify Showcase',
+      'Extensions, Hyvä storefronts, and Shopify apps built for modern eCommerce.',
+      'MAGENTO & SHOPIFY · 2017–2026'
     );
   } else if (pageNumber >= 2 && pageNumber <= 6) {
     const pairs: Record<number, [number, number]> = {
-      2: [0, 1], // Spider-Man & Iron Man
-      3: [2, 3], // Baby Groot & Guardians
-      4: [4, 5], // Marvel Comics & Multiverse Legends
-      5: [6, 7], // Heroic Sentinel & Avengers Assemble
-      6: [8, 9], // Street Mural & Thor Stormbreaker
+      2: [0, 1], // 9th Anniversary & Gir Forest
+      3: [2, 3], // Meet Magento India 2024 & Relocation
+      4: [4, 5], // Team Meetanshi & Tree-Nation
+      5: [6, 7], // Digital Marketing Meetup & Lonavala
+      6: [8, 9], // Udaipur Trip & 5th Anniversary
     };
     const [i1, i2] = pairs[pageNumber];
     const p1 = photos[i1];
@@ -366,9 +374,7 @@ export function createGalleryPageTexture(
       585,
       p1.title,
       p1.caption,
-      `${p1.category} · ${p1.dateLabel}`,
-      LAVENDER_SOFT,
-      '#5B3CC4'
+      `${p1.category} · ${p1.dateLabel}`
     );
     drawPhotoSlot(
       ctx,
@@ -379,14 +385,12 @@ export function createGalleryPageTexture(
       585,
       p2.title,
       p2.caption,
-      `${p2.category} · ${p2.dateLabel}`,
-      MINT_SOFT,
-      '#1E6B52'
+      `${p2.category} · ${p2.dateLabel}`
     );
   } else if (pageNumber === 7) {
     const colW = (contentW - 24) / 2;
     const cardH = 560;
-    const indices = [3, 8, 9, 5];
+    const indices = [0, 1, 2, 3];
     indices.forEach((pIdx, slotIdx) => {
       const col = slotIdx % 2;
       const row = Math.floor(slotIdx / 2);
@@ -400,26 +404,24 @@ export function createGalleryPageTexture(
         cardH,
         p.title,
         p.caption,
-        p.category,
-        slotIdx % 2 === 0 ? PINK_SOFT : LAVENDER_SOFT,
-        INK
+        p.category
       );
     });
   } else if (pageNumber === 8) {
-    roundBox(ctx, leftPad, y, contentW, 1180, 22, '#FFFFFF', 'rgba(167, 139, 250, 0.3)', 1.5);
+    roundBox(ctx, leftPad, y, contentW, 1180, 22, '#FFFFFF', ORANGE_BORDER, 1.5);
     let ry = y + 60;
     photos.forEach((p, idx) => {
-      drawPill(ctx, leftPad + 28, ry - 22, String(idx + 1).padStart(2, '0'), LAVENDER_SOFT, '#5B3CC4');
+      drawPill(ctx, leftPad + 28, ry - 22, String(idx + 1).padStart(2, '0'), ORANGE_SOFT, ORANGE_DARK);
       ctx.fillStyle = INK;
-      ctx.font = `700 24px ${FONT_HEAD}`;
+      ctx.font = `700 23px ${FONT_HEAD}`;
       ctx.fillText(p.title, leftPad + 98, ry);
       ctx.textAlign = 'right';
       ctx.fillStyle = MUTED;
-      ctx.font = `600 17px ${FONT_MONO}`;
+      ctx.font = `600 16px ${FONT_MONO}`;
       ctx.fillText(`${p.category} · ${p.dateLabel}`, canvas.width - rightPad - 28, ry);
       ctx.textAlign = 'left';
       ctx.fillStyle = SLATE;
-      ctx.font = `500 18px ${FONT_BODY}`;
+      ctx.font = `400 18px ${FONT_BODY}`;
       ctx.fillText(p.caption, leftPad + 98, ry + 30);
       ry += 108;
     });

@@ -16,29 +16,31 @@ import { PassportData } from '../../data/passportSchema';
 import { BrandLogo } from './BrandLogo';
 
 export const CHAPTERS = [
-  { page: 1, spread: 0, title: 'My Builder Passport' },
-  { page: 2, spread: 0, title: 'Your Year at a Glance' },
-  { page: 3, spread: 1, title: 'Your Creative Identity' },
-  { page: 4, spread: 1, title: 'Project Collection' },
-  { page: 5, spread: 2, title: 'Your Biggest Shipments' },
-  { page: 6, spread: 2, title: 'Your Prompt Journey' },
-  { page: 7, spread: 3, title: 'Your Building Timeline' },
-  { page: 8, spread: 3, title: 'Your Favorite Tools' },
-  { page: 9, spread: 4, title: 'Your Achievements' },
-  { page: 10, spread: 4, title: 'The Highlight of Your Year' },
-  { page: 11, spread: 5, title: "What's Next?" },
-  { page: 12, spread: 5, title: 'The Marvel Archive' },
+  { page: 1, spread: 0, title: 'About Meetanshi' },
+  { page: 2, spread: 0, title: 'Our Journey (2017–2026)' },
+  { page: 3, spread: 1, title: 'Our Vision' },
+  { page: 4, spread: 1, title: 'Our Mission' },
+  { page: 5, spread: 2, title: 'Our Achievements' },
+  { page: 6, spread: 2, title: 'Our Expertise' },
+  { page: 7, spread: 3, title: 'Products & Innovation' },
+  { page: 8, spread: 3, title: 'Leadership & Team' },
+  { page: 9, spread: 4, title: 'Work Culture' },
+  { page: 10, spread: 4, title: 'Customers & Reviews' },
+  { page: 11, spread: 5, title: 'Sustainability' },
+  { page: 12, spread: 5, title: 'My Internship Journey' },
+  { page: 13, spread: 6, title: 'Meetanshi HQ' },
+  { page: 14, spread: 6, title: 'Beyond the Code (Moments)' },
 ];
 
 export const GALLERY_CHAPTERS = [
-  { page: 1, spread: 0, title: 'My Photo Collection' },
-  { page: 2, spread: 0, title: 'Golden Hours' },
-  { page: 3, spread: 1, title: 'Form & Architecture' },
-  { page: 4, spread: 1, title: 'Nature & Sky' },
-  { page: 5, spread: 2, title: 'Sound & Paper' },
-  { page: 6, spread: 2, title: 'Curves & Horizons' },
-  { page: 7, spread: 3, title: 'Contact Sheet' },
-  { page: 8, spread: 3, title: 'Curated Archive' },
+  { page: 1, spread: 0, title: 'Meetanshi Memories' },
+  { page: 2, spread: 0, title: '9th Year & Sasan Gir' },
+  { page: 3, spread: 1, title: 'Meet Magento & New HQ' },
+  { page: 4, spread: 1, title: 'Mit Crew & Tree-Nation' },
+  { page: 5, spread: 2, title: 'Meetup & Lonavala' },
+  { page: 6, spread: 2, title: 'Udaipur & 5th Year' },
+  { page: 7, spread: 3, title: 'Company Contact Sheet' },
+  { page: 8, spread: 3, title: 'Memories Directory' },
 ];
 
 interface NavigationProps {
@@ -108,7 +110,7 @@ export const Navigation: React.FC<NavigationProps> = ({
 }) => {
   const [tocOpen, setTocOpen] = useState(false);
 
-  const totalPages = bookVariant === 'gallery' ? 8 : 12;
+  const totalPages = bookVariant === 'gallery' ? 8 : 14;
   const chaptersList = bookVariant === 'gallery' ? GALLERY_CHAPTERS : CHAPTERS;
   const currentStep = isMobile ? mobilePage : spread;
   const maxStep = isMobile ? totalPages - 1 : totalSpreads - 1;
@@ -150,10 +152,10 @@ export const Navigation: React.FC<NavigationProps> = ({
             }}
           >
             <BrandLogo size={30} variant={bookVariant} />
-            <span className="font-editorial" style={{ fontSize: '1.15rem', fontWeight: 600, letterSpacing: '0.04em' }}>
-              {bookVariant === 'gallery' ? 'MY PHOTO COLLECTION' : 'YOUR YEARLY RECAP'}
+            <span className="font-editorial" style={{ fontSize: '1.15rem', fontWeight: 600, letterSpacing: '0.04em', color: '#ffffff' }}>
+              {bookVariant === 'gallery' ? 'MEETANSHI MEMORIES' : 'MEETANSHI YEARBOOK'}
             </span>
-            <span className="font-mono-code" style={{ fontSize: '11px', color: bookVariant === 'gallery' ? '#a78bfa' : '#8b703a' }}>
+            <span className="font-mono-code" style={{ fontSize: '11px', color: '#F76B26' }}>
               {data.year}
             </span>
           </button>
@@ -167,9 +169,9 @@ export const Navigation: React.FC<NavigationProps> = ({
                 fontSize: '11px',
                 padding: '5px 12px',
                 borderRadius: '999px',
-                border: '1px solid rgba(167, 139, 250, 0.55)',
-                background: 'rgba(167, 139, 250, 0.16)',
-                color: '#e9d5ff',
+                border: '1px solid rgba(247, 107, 38, 0.65)',
+                background: 'rgba(247, 107, 38, 0.16)',
+                color: '#FFD7C2',
                 cursor: 'pointer',
               }}
             >
@@ -188,15 +190,13 @@ export const Navigation: React.FC<NavigationProps> = ({
                 letterSpacing: '0.1em',
                 padding: '3px 8px',
                 borderRadius: '4px',
-                border: data.isDemo
-                  ? '1px solid rgba(212, 175, 99, 0.5)'
-                  : '1px solid rgba(139, 168, 156, 0.5)',
-                background: data.isDemo ? 'rgba(212, 175, 99, 0.14)' : 'rgba(139, 168, 156, 0.14)',
-                color: data.isDemo ? '#ecd194' : '#b7d4c8',
+                border: '1px solid rgba(247, 107, 38, 0.5)',
+                background: 'rgba(247, 107, 38, 0.14)',
+                color: '#FFB48C',
                 cursor: 'pointer',
               }}
             >
-              {data.isDemo ? 'DEMO DATA' : 'PERSONAL DATA'}
+              {data.isDemo ? 'INTERNSHIP EDIT' : 'PERSONALIZED'}
             </button>
           )}
         </div>
