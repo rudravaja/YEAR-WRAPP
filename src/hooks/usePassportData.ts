@@ -11,6 +11,16 @@ function loadInitialData(): PassportData {
     const parsed = JSON.parse(raw);
     const result = validatePassportData(parsed);
     if (result.valid) {
+      const normalizedName = result.data.profile.name.trim().toLowerCase();
+      if (normalizedName === 'elena vance' || normalizedName === 'novaforge labs') {
+        return {
+          ...result.data,
+          profile: {
+            ...result.data.profile,
+            name: DEMO_PASSPORT_DATA.profile.name,
+          },
+        };
+      }
       return result.data;
     }
     return DEMO_PASSPORT_DATA;

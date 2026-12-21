@@ -4,7 +4,7 @@ export const DEMO_PASSPORT_DATA: PassportData = {
   isDemo: true,
   year: 2026,
   profile: {
-    name: 'NovaForge Labs',
+    name: 'xyz',
     handle: '@novaforgelabs',
     role: 'Creative Technologist & Product Builder',
     location: 'San Francisco, CA',

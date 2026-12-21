@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
-  BookOpen,
   RotateCcw,
   Box,
   Volume2,
@@ -14,6 +13,7 @@ import {
   List,
 } from 'lucide-react';
 import { PassportData } from '../../data/passportSchema';
+import { BrandLogo } from './BrandLogo';
 
 export const CHAPTERS = [
   { page: 1, spread: 0, title: 'My Builder Passport' },
@@ -149,11 +149,11 @@ export const Navigation: React.FC<NavigationProps> = ({
               padding: 0,
             }}
           >
-            <BookOpen size={17} color="#d4af63" />
-            <span className="font-editorial" style={{ fontSize: '1.1rem', fontWeight: 600, letterSpacing: '0.04em' }}>
+            <BrandLogo size={30} variant={bookVariant} />
+            <span className="font-editorial" style={{ fontSize: '1.15rem', fontWeight: 600, letterSpacing: '0.04em' }}>
               {bookVariant === 'gallery' ? 'MY PHOTO COLLECTION' : 'YOUR YEARLY RECAP'}
             </span>
-            <span className="font-mono-code" style={{ fontSize: '11px', color: '#8b703a' }}>
+            <span className="font-mono-code" style={{ fontSize: '11px', color: bookVariant === 'gallery' ? '#a78bfa' : '#8b703a' }}>
               {data.year}
             </span>
           </button>
