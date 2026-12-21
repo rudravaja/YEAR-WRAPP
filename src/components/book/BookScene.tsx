@@ -326,6 +326,8 @@ export const BookScene: React.FC<BookSceneProps> = ({
   const reportedGallerySpreadRef = useRef(galleryState.spread);
   const prevMainOpenRef = useRef(mainState.isOpen);
   const prevGalleryOpenRef = useRef(galleryState.isOpen);
+  const lastExternalNavTimeRef = useRef(0);
+  const smoothedExternalNavVelRef = useRef(0);
 
   const reportSpreadChange = useCallback((book: 'main' | 'gallery', nextSpread: number) => {
     if (book === 'main') {
@@ -363,7 +365,7 @@ export const BookScene: React.FC<BookSceneProps> = ({
       s.turnProgress = dir === 1 ? 0.005 : 0.995;
       s.targetTurnProgress = dir === 1 ? 1 : 0;
       s.turnVelocity = 0;
-      s.turnSpeedFactor = Math.max(0.85, Math.min(2.4, speedFactor));
+      s.turnSpeedFactor = Math.max(0.85, Math.min(3.4, speedFactor));
       rig.assignTurnTextures(fromSpread, toSpread, dir);
       s.lastAssignedPair = `${fromSpread}-${toSpread}-${dir}`;
       propsRef.current.onFlipStateChange(true);
@@ -395,9 +397,9 @@ export const BookScene: React.FC<BookSceneProps> = ({
           fromSpread: effective,
           toSpread: nextTo,
           dir,
-          speedFactor: Math.max(1.45, Math.min(2.4, speedFactor * 1.15)),
+          speedFactor: Math.max(1.65, Math.min(3.2, speedFactor * 1.22)),
         });
-        s.turnSpeedFactor = Math.max(s.turnSpeedFactor, Math.min(2.4, speedFactor * 1.15));
+        s.turnSpeedFactor = Math.max(s.turnSpeedFactor, Math.min(3.2, speedFactor * 1.22));
         return nextTo;
       }
 
@@ -429,9 +431,9 @@ export const BookScene: React.FC<BookSceneProps> = ({
         fromSpread: effective,
         toSpread: nextTo,
         dir,
-        speedFactor: Math.max(1.45, Math.min(2.4, speedFactor * 1.15)),
+        speedFactor: Math.max(1.65, Math.min(3.2, speedFactor * 1.22)),
       });
-      s.turnSpeedFactor = Math.max(s.turnSpeedFactor, Math.min(2.4, speedFactor * 1.15));
+      s.turnSpeedFactor = Math.max(s.turnSpeedFactor, Math.min(3.2, speedFactor * 1.22));
       return nextTo;
     },
     [getEffectiveTargetSpread, startProgrammaticFlip]
@@ -444,8 +446,19 @@ export const BookScene: React.FC<BookSceneProps> = ({
       const effective = getEffectiveTargetSpread(s);
       if (target === effective) return;
 
+      const now = performance.now();
+      const navDt = Math.max(40, now - lastExternalNavTimeRef.current);
+      lastExternalNavTimeRef.current = now;
+      if (navDt < 650) {
+        const instRate = Math.min(12, 1000 / navDt);
+        smoothedExternalNavVelRef.current = smoothedExternalNavVelRef.current * 0.35 + instRate * 0.65;
+      } else {
+        smoothedExternalNavVelRef.current = 0;
+      }
+      const navSpeed = 1.15 + 1.85 * (1 - Math.exp(-smoothedExternalNavVelRef.current * 0.28));
+
       if (!s.isTurning) {
-        startProgrammaticFlip(rig, s.logicalSpread, target);
+        startProgrammaticFlip(rig, s.logicalSpread, target, navSpeed);
         return;
       }
 
@@ -461,14 +474,14 @@ export const BookScene: React.FC<BookSceneProps> = ({
           s.turnFromSpread = s.turnToSpread;
           s.turnToSpread = prevFrom;
           s.targetTurnProgress = s.turnDirection === 1 ? 1 : 0;
-          s.turnSpeedFactor = Math.max(s.turnSpeedFactor, 1.45);
+          s.turnSpeedFactor = Math.max(s.turnSpeedFactor, navSpeed);
           return;
         }
 
         if (!completingToTarget && target === s.turnToSpread) {
           s.interactionState = 'COMPLETING_FLIP';
           s.targetTurnProgress = s.turnDirection === 1 ? 1 : 0;
-          s.turnSpeedFactor = Math.max(s.turnSpeedFactor, 1.45);
+          s.turnSpeedFactor = Math.max(s.turnSpeedFactor, navSpeed);
           return;
         }
       }
@@ -479,12 +492,13 @@ export const BookScene: React.FC<BookSceneProps> = ({
       }
 
       const dir: 1 | -1 = target > effective ? 1 : -1;
-      s.turnSpeedFactor = Math.max(s.turnSpeedFactor, 2.0);
+      const queuedSpeed = Math.max(1.85, Math.min(3.2, navSpeed * 1.15));
+      s.turnSpeedFactor = Math.max(s.turnSpeedFactor, queuedSpeed);
       s.turnQueue.push({
         fromSpread: effective,
         toSpread: target,
         dir,
-        speedFactor: 2.0,
+        speedFactor: queuedSpeed,
       });
     },
     [getEffectiveTargetSpread, startProgrammaticFlip]
@@ -850,11 +864,11 @@ export const BookScene: React.FC<BookSceneProps> = ({
       }
 
       const now = performance.now();
-      const clickDt = Math.max(55, now - lastClickTime);
+      const clickDt = Math.max(40, now - lastClickTime);
       lastClickTime = now;
-      const instClickRate = Math.min(12, 1000 / clickDt);
-      smoothedClickVel = smoothedClickVel * 0.35 + instClickRate * 0.65;
-      const clickSpeed = 0.85 + 1.35 * (1 - Math.exp(-smoothedClickVel * 0.25));
+      const instClickRate = Math.min(14, 1000 / clickDt);
+      smoothedClickVel = smoothedClickVel * 0.3 + instClickRate * 0.7;
+      const clickSpeed = 0.9 + 2.0 * (1 - Math.exp(-smoothedClickVel * 0.28));
 
       const localHit = rig.root.worldToLocal(hits[0].point.clone());
       const localHitX = localHit.x;
@@ -1176,7 +1190,7 @@ export const BookScene: React.FC<BookSceneProps> = ({
       const dtSec = Math.max(0.012, Math.min(0.25, dtMs / 1000));
       const instVel = Math.min(26, Math.abs(normalizedDelta) / (dtSec * 120));
       smoothedScrollVel = smoothedScrollVel * 0.55 + instVel * 0.45;
-      const speedFactor = 0.72 + 1.55 * (1 - Math.exp(-smoothedScrollVel * 0.16));
+      const speedFactor = 0.8 + 1.95 * (1 - Math.exp(-smoothedScrollVel * 0.18));
 
       const dir: 1 | -1 = normalizedDelta > 0 ? 1 : -1;
       if (
@@ -1275,9 +1289,12 @@ export const BookScene: React.FC<BookSceneProps> = ({
           if (Math.abs(s.targetTurnProgress - s.turnProgress) < 0.04) {
             s.interactionState = 'SETTLING';
           }
-          const spd = s.turnSpeedFactor;
-          const stiffness = 28 * spd * spd;
-          const damping = 11.0 * spd;
+          const hasQueued = s.turnQueue.length > 0;
+          const spd = hasQueued
+            ? Math.min(3.4, s.turnSpeedFactor + s.turnQueue.length * 0.35)
+            : s.turnSpeedFactor;
+          const stiffness = 34 * spd * spd;
+          const damping = 11.2 * spd;
           const force = (s.targetTurnProgress - s.turnProgress) * stiffness;
           s.turnVelocity += force * dt;
           s.turnVelocity *= Math.exp(-damping * dt);
@@ -1287,12 +1304,14 @@ export const BookScene: React.FC<BookSceneProps> = ({
         rig.turnGroup.visible = true;
         rig.deformTurningPage(s.turnProgress);
 
+        const hasQueued = s.turnQueue.length > 0;
         const spdThreshold = s.turnSpeedFactor;
-        if (
-          !s.isDraggingPage &&
-          Math.abs(s.targetTurnProgress - s.turnProgress) < 0.004 &&
-          Math.abs(s.turnVelocity) < 0.05 * spdThreshold
-        ) {
+        const distToTarget = Math.abs(s.targetTurnProgress - s.turnProgress);
+        const readyForNextTurn = hasQueued
+          ? distToTarget < 0.08
+          : distToTarget < 0.006 && Math.abs(s.turnVelocity) < 0.08 * spdThreshold;
+
+        if (!s.isDraggingPage && readyForNextTurn) {
           const completedForward = s.turnDirection === 1 && s.targetTurnProgress === 1;
           const completedBackward = s.turnDirection === -1 && s.targetTurnProgress === 0;
           const nextSpread = completedForward || completedBackward ? s.turnToSpread : s.turnFromSpread;
@@ -1311,7 +1330,7 @@ export const BookScene: React.FC<BookSceneProps> = ({
               rig,
               nextSpread,
               nextQueued.toSpread,
-              nextQueued.speedFactor ?? Math.max(1.45, Math.min(2.2, s.turnSpeedFactor))
+              nextQueued.speedFactor ?? Math.max(1.65, Math.min(3.2, s.turnSpeedFactor))
             );
             rig.syncBookPages(s.logicalSpread, side.isOpen, side.closedSide);
             rig.deformTurningPage(s.turnProgress);
