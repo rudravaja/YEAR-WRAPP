@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 840">
+    <defs>
+      <linearGradient id="spBg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#991b1b"/>
+        <stop offset="55%" stop-color="#dc2626"/>
+        <stop offset="100%" stop-color="#1e1b4b"/>
+      </linearGradient>
+    </defs>
+    <rect width="1200" height="840" fill="url(#spBg)"/>
+    <g stroke="#ffffff" stroke-opacity="0.24" stroke-width="3" fill="none">
+      <line x1="600" y1="420" x2="0" y2="0"/><line x1="600" y1="420" x2="600" y2="0"/>
+      <line x1="600" y1="420" x2="1200" y2="0"/><line x1="600" y1="420" x2="1200" y2="420"/>
+      <line x1="600" y1="420" x2="1200" y2="840"/><line x1="600" y1="420" x2="600" y2="840"/>
+      <line x1="600" y1="420" x2="0" y2="840"/><line x1="600" y1="420" x2="0" y2="420"/>
+      <circle cx="600" cy="420" r="120"/><circle cx="600" cy="420" r="240"/><circle cx="600" cy="420" r="360"/>
+    </g>
+    <polygon points="360,300 540,390 420,470" fill="#ffffff" stroke="#0f172a" stroke-width="14"/>
+    <polygon points="840,300 660,390 780,470" fill="#ffffff" stroke="#0f172a" stroke-width="14"/>
+  </svg>
