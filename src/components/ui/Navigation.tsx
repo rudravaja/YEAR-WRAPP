@@ -153,7 +153,7 @@ export const Navigation: React.FC<NavigationProps> = ({
           >
             <BrandLogo size={30} variant={bookVariant} />
             <span className="font-editorial" style={{ fontSize: '1.15rem', fontWeight: 600, letterSpacing: '0.04em', color: '#ffffff' }}>
-              {bookVariant === 'gallery' ? 'MEETANSHI MEMORIES' : 'MEETANSHI YEARBOOK'}
+              {bookVariant === 'gallery' ? 'MEETANSHI MEMORIES' : 'MY CREATIVE LEGACY'}
             </span>
             <span className="font-mono-code" style={{ fontSize: '11px', color: '#F76B26' }}>
               {data.year}
