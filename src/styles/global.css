@@ -110,6 +110,109 @@ body,
   animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes photoBorderPulse {
+  0%,
+  100% {
+    border-color: rgba(236, 209, 148, 0.58);
+    box-shadow:
+      0 0 18px rgba(212, 175, 99, 0.24),
+      0 0 10px rgba(167, 139, 250, 0.2),
+      inset 0 0 12px rgba(236, 209, 148, 0.12);
+  }
+  50% {
+    border-color: rgba(221, 214, 254, 0.88);
+    box-shadow:
+      0 0 26px rgba(167, 139, 250, 0.38),
+      0 0 16px rgba(212, 175, 99, 0.3),
+      inset 0 0 16px rgba(221, 214, 254, 0.18);
+  }
+}
+
+@keyframes photoPillFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes photoSheenSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.75;
+  }
+  22% {
+    transform: translateX(240%) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(240%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes photoClickNudge {
+  0%,
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  45% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  58% {
+    transform: translate(-1px, -1px) scale(0.88);
+  }
+  72% {
+    transform: translate(0px, 0px) scale(1.08);
+  }
+  85% {
+    transform: translate(0px, 0px) scale(1);
+  }
+}
+
+@keyframes photoFirstHintRing {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.985);
+    box-shadow: 0 0 0 0 rgba(196, 181, 253, 0.55);
+  }
+  65% {
+    opacity: 0.32;
+    transform: scale(1.045);
+    box-shadow: 0 0 0 12px rgba(167, 139, 250, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+    box-shadow: 0 0 0 16px rgba(167, 139, 250, 0);
+  }
+}
+
+.photo-indicator-idle {
+  animation: photoBorderPulse 3.2s ease-in-out infinite;
+}
+
+.photo-pill-float {
+  animation: photoPillFloat 3.4s ease-in-out infinite;
+}
+
+.photo-sheen-sweep {
+  animation: photoSheenSweep 5.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.photo-click-nudge {
+  animation: photoClickNudge 2.8s ease-in-out infinite;
+}
+
+.photo-first-hint-ring {
+  animation: photoFirstHintRing 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (max-width: 720px) {
   .hide-sm {
     display: none;

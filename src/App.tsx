@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import { BookOpen, Share2, Download, RotateCcw, Sparkles, ArrowUpRight } from 'lucide-react';
+import { BookOpen, Share2, Download, RotateCcw, MousePointerClick, ArrowUpRight } from 'lucide-react';
 import { usePassportData } from './hooks/usePassportData';
 import { useSoundEngine } from './hooks/useSoundEngine';
-import { BookScene } from './components/book/BookScene';
+import { BookScene, FeaturedPhotoOverlayState } from './components/book/BookScene';
 import { Navigation } from './components/ui/Navigation';
 import { DataEditor } from './components/ui/DataEditor';
 import { SharePanel, downloadSummaryImage } from './components/ui/SharePanel';
@@ -60,12 +60,19 @@ export function App() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showDataEditor, setShowDataEditor] = useState(false);
   const [showSharePanel, setShowSharePanel] = useState(false);
-  const [hoveredPhotoRect, setHoveredPhotoRect] = useState<{
-    left: number;
-    top: number;
-    width: number;
-    height: number;
-  } | null>(null);
+  const [hoveredPhotoRect, setHoveredPhotoRect] = useState<FeaturedPhotoOverlayState | null>(null);
+  const [photoClickActive, setPhotoClickActive] = useState(false);
+  const [showFirstPhotoHint, setShowFirstPhotoHint] = useState(false);
+  const hasShownFirstPhotoHintRef = useState(() => ({ current: false }))[0];
+
+  useEffect(() => {
+    if (isOpen && hoveredPhotoRect && !isTransitioning && !hasShownFirstPhotoHintRef.current) {
+      hasShownFirstPhotoHintRef.current = true;
+      setShowFirstPhotoHint(true);
+      const timer = window.setTimeout(() => setShowFirstPhotoHint(false), 1600);
+      return () => window.clearTimeout(timer);
+    }
+  }, [isOpen, hoveredPhotoRect, isTransitioning, hasShownFirstPhotoHintRef]);
 
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 860 : false
@@ -108,18 +115,23 @@ export function App() {
 
   const handleOpenGalleryBook = useCallback(() => {
     if (isTransitioning || activeBook === 'gallery') return;
-    setHoveredPhotoRect(null);
+    setPhotoClickActive(true);
     setInspectionMode(false);
     setIsTransitioning(true);
-    setGalleryBook((prev) => ({ ...prev, isOpen: false, closedSide: 'front' }));
-    setActiveBook('gallery');
     playPageFlip(true);
 
-    // Open the Photo Library Book cover naturally as the camera settles on it
     window.setTimeout(() => {
-      setGalleryBook((prev) => ({ ...prev, isOpen: true, closedSide: 'front' }));
-      playPageFlip(false);
-    }, 820);
+      setPhotoClickActive(false);
+      setHoveredPhotoRect(null);
+      setGalleryBook((prev) => ({ ...prev, isOpen: false, closedSide: 'front' }));
+      setActiveBook('gallery');
+
+      // Open the Photo Library Book cover naturally as the camera settles on it
+      window.setTimeout(() => {
+        setGalleryBook((prev) => ({ ...prev, isOpen: true, closedSide: 'front' }));
+        playPageFlip(false);
+      }, 820);
+    }, 150);
   }, [isTransitioning, activeBook, playPageFlip]);
 
   const handleBackToMainBook = useCallback(() => {
@@ -447,47 +459,127 @@ export function App() {
         />
       )}
 
-      {/* Subtle Hover Highlight & "Explore Collection" Pill over Page 12 Featured Photo */}
-      {isOpen && hoveredPhotoRect && !isTransitioning && (
-        <div
-          style={{
-            position: 'fixed',
-            left: `${hoveredPhotoRect.left}px`,
-            top: `${hoveredPhotoRect.top}px`,
-            width: `${hoveredPhotoRect.width}px`,
-            height: `${hoveredPhotoRect.height}px`,
-            borderRadius: '10px',
-            border: '2px solid rgba(167, 139, 250, 0.82)',
-            boxShadow: '0 0 28px rgba(167, 139, 250, 0.32)',
-            pointerEvents: 'none',
-            zIndex: 24,
-            display: 'flex',
-            alignItems: 'flex-end',
-            justifyContent: 'flex-end',
-            padding: '10px',
-            transition: 'opacity 0.2s ease',
-          }}
-        >
-          <span
-            className="font-mono-code"
+      {/* Interactive Indicator & Hover/Click Feedback over Page 12 Featured Photo */}
+      {isOpen && hoveredPhotoRect && (!isTransitioning || photoClickActive) && (
+        <>
+          {/* One-time gentle arrival halo when user first reaches Page 12 */}
+          {showFirstPhotoHint && !photoClickActive && (
+            <div
+              className="photo-first-hint-ring"
+              style={{
+                position: 'fixed',
+                left: `${hoveredPhotoRect.left}px`,
+                top: `${hoveredPhotoRect.top}px`,
+                width: `${hoveredPhotoRect.width}px`,
+                height: `${hoveredPhotoRect.height}px`,
+                borderRadius: '10px',
+                border: '1.5px solid rgba(196, 181, 253, 0.75)',
+                pointerEvents: 'none',
+                zIndex: 23,
+              }}
+            />
+          )}
+
+          <div
+            className={!hoveredPhotoRect.isHovered && !photoClickActive ? 'photo-indicator-idle' : undefined}
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '5px',
-              padding: '5px 11px',
-              borderRadius: '999px',
-              background: 'rgba(20, 18, 28, 0.9)',
-              border: '1px solid rgba(167, 139, 250, 0.55)',
-              color: '#ede9fe',
-              fontSize: '10px',
-              letterSpacing: '0.07em',
+              position: 'fixed',
+              left: `${hoveredPhotoRect.left}px`,
+              top: `${hoveredPhotoRect.top}px`,
+              width: `${hoveredPhotoRect.width}px`,
+              height: `${hoveredPhotoRect.height}px`,
+              borderRadius: '10px',
+              border: photoClickActive
+                ? '2px solid rgba(255, 255, 255, 0.98)'
+                : hoveredPhotoRect.isHovered
+                  ? '2px solid rgba(236, 209, 148, 0.95)'
+                  : '2px solid rgba(236, 209, 148, 0.65)',
+              boxShadow: photoClickActive
+                ? '0 0 40px rgba(212, 175, 99, 0.65), inset 0 0 20px rgba(255, 255, 255, 0.3)'
+                : hoveredPhotoRect.isHovered
+                  ? '0 12px 32px rgba(139, 92, 246, 0.42), 0 0 22px rgba(212, 175, 99, 0.42)'
+                  : undefined,
+              transform: photoClickActive
+                ? 'scale(0.975)'
+                : hoveredPhotoRect.isHovered
+                  ? 'scale(1.028) translateY(-2px)'
+                  : 'scale(1)',
+              pointerEvents: 'none',
+              zIndex: 24,
+              overflow: 'hidden',
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'center',
+              padding: isMobile ? '8px' : '12px',
+              transition:
+                'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease',
             }}
           >
-            <Sparkles size={11} color="#a78bfa" />
-            Explore Collection
-            <ArrowUpRight size={12} />
-          </span>
-        </div>
+            {/* Occasional subtle diagonal light reflection sweep */}
+            <div
+              className="photo-sheen-sweep"
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '48%',
+                height: '100%',
+                background:
+                  'linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,248,230,0.22) 50%, rgba(255,255,255,0) 100%)',
+                pointerEvents: 'none',
+              }}
+            />
+
+            {/* Always-visible centered "CLICK TO EXPLORE ↗" pill with animated click icon */}
+            <span
+              className={`font-mono-code${!hoveredPhotoRect.isHovered && !photoClickActive ? ' photo-pill-float' : ''}`}
+              style={{
+                position: 'relative',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '7px',
+                padding: isMobile ? '5px 11px' : '6px 14px',
+                borderRadius: '999px',
+                background: hoveredPhotoRect.isHovered
+                  ? 'rgba(22, 18, 34, 0.96)'
+                  : 'rgba(15, 13, 20, 0.9)',
+                border: hoveredPhotoRect.isHovered
+                  ? '1px solid rgba(236, 209, 148, 0.92)'
+                  : '1px solid rgba(236, 209, 148, 0.68)',
+                boxShadow: hoveredPhotoRect.isHovered
+                  ? '0 8px 24px rgba(139, 92, 246, 0.45), 0 0 14px rgba(212, 175, 99, 0.35)'
+                  : '0 6px 18px rgba(0, 0, 0, 0.55), 0 0 12px rgba(212, 175, 99, 0.22)',
+                color: hoveredPhotoRect.isHovered ? '#ffffff' : '#f7e7be',
+                fontSize: isMobile ? '10px' : '11px',
+                fontWeight: 600,
+                letterSpacing: '0.08em',
+                backdropFilter: 'blur(8px)',
+                transform: hoveredPhotoRect.isHovered ? 'translateY(-2px) scale(1.05)' : undefined,
+                transition: 'all 0.25s cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+            >
+              <span
+                className={!hoveredPhotoRect.isHovered && !photoClickActive ? 'photo-click-nudge' : undefined}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: '18px',
+                  height: '18px',
+                  borderRadius: '999px',
+                  background: 'rgba(212, 175, 99, 0.22)',
+                }}
+              >
+                <MousePointerClick
+                  size={isMobile ? 11 : 12}
+                  color="#f7e7be"
+                />
+              </span>
+              CLICK TO EXPLORE
+              <ArrowUpRight size={13} color={hoveredPhotoRect.isHovered ? '#ddd6fe' : '#ecd194'} />
+            </span>
+          </div>
+        </>
       )}
     </div>
   );

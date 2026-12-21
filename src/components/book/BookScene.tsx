@@ -33,6 +33,14 @@ export interface BookSideState {
   mobilePage: number;
 }
 
+export interface FeaturedPhotoOverlayState {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  isHovered: boolean;
+}
+
 export interface BookSceneProps {
   activeBook: 'main' | 'gallery';
   data: PassportData;
@@ -48,7 +56,7 @@ export interface BookSceneProps {
   onMobilePageChange: (nextPage: number) => void;
   onFlipStateChange: (isFlipping: boolean) => void;
   onRotationChange?: (isDefaultAngle: boolean) => void;
-  onFeaturedPhotoHover?: (rect: { left: number; top: number; width: number; height: number } | null) => void;
+  onFeaturedPhotoHover?: (state: FeaturedPhotoOverlayState | null) => void;
   onOpenGalleryBook?: () => void;
   onTransitionStateChange?: (isTransitioning: boolean) => void;
 }
@@ -690,6 +698,8 @@ export const BookScene: React.FC<BookSceneProps> = ({
     let scrollGestureConsumed = false;
     let scrollGestureDir: 1 | -1 | 0 = 0;
     let scrollGestureTimer: number | null = null;
+    let isHoveringFeaturedPhoto = false;
+    let lastPhotoOverlay: FeaturedPhotoOverlayState | null = null;
 
     const getNormalizedCoords = (clientX: number, clientY: number) => {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -945,7 +955,7 @@ export const BookScene: React.FC<BookSceneProps> = ({
 
     const onPointerMove = (e: PointerEvent) => {
       if (camStateRef.current.phase !== 'IDLE') {
-        propsRef.current.onFeaturedPhotoHover?.(null);
+        isHoveringFeaturedPhoto = false;
         return;
       }
       const rig = getActiveRig();
@@ -954,11 +964,11 @@ export const BookScene: React.FC<BookSceneProps> = ({
       if (!pointerDown) {
         const { isOverBook, hits } = hitTestBook(e.clientX, e.clientY);
         if (isHitFeaturedPhoto(hits)) {
-          propsRef.current.onFeaturedPhotoHover?.(getFeaturedPhotoScreenRect());
+          isHoveringFeaturedPhoto = true;
           renderer.domElement.style.cursor = 'pointer';
           return;
         }
-        propsRef.current.onFeaturedPhotoHover?.(null);
+        isHoveringFeaturedPhoto = false;
         if (propsRef.current.inspectionMode || !isOverBook) {
           renderer.domElement.style.cursor = 'grab';
         } else if (side.isOpen && hits.length > 0) {
@@ -1468,6 +1478,46 @@ export const BookScene: React.FC<BookSceneProps> = ({
 
       if (mainRig.root.visible) stepTurningRig(mainRig, p.mainState, true, dt);
       if (galleryRig.root.visible) stepTurningRig(galleryRig, p.galleryState, false, dt);
+
+      const mainSide = p.mainState;
+      const coverSettled =
+        Math.abs(mainRig.state.targetCoverAngle - mainRig.state.coverAngle) < 0.08 &&
+        Math.abs(mainRig.state.targetBackCoverAngle - mainRig.state.backCoverAngle) < 0.08;
+      const shouldShowPhotoOverlay =
+        p.activeBook === 'main' &&
+        cs.phase === 'IDLE' &&
+        mainSide.isOpen &&
+        !p.inspectionMode &&
+        !mainRig.state.isTurning &&
+        coverSettled &&
+        mainRig.state.logicalSpread === mainRig.totalSpreads - 1 &&
+        (!p.isMobile || mainSide.mobilePage === mainRig.totalSpreads * 2 - 1) &&
+        mainRig.pageLastMesh.visible;
+
+      if (shouldShowPhotoOverlay) {
+        const rect = getFeaturedPhotoScreenRect();
+        const nextOverlay: FeaturedPhotoOverlayState = {
+          ...rect,
+          isHovered: isHoveringFeaturedPhoto,
+        };
+        if (
+          !lastPhotoOverlay ||
+          lastPhotoOverlay.isHovered !== nextOverlay.isHovered ||
+          Math.abs(lastPhotoOverlay.left - nextOverlay.left) >= 0.5 ||
+          Math.abs(lastPhotoOverlay.top - nextOverlay.top) >= 0.5 ||
+          Math.abs(lastPhotoOverlay.width - nextOverlay.width) >= 0.5 ||
+          Math.abs(lastPhotoOverlay.height - nextOverlay.height) >= 0.5
+        ) {
+          lastPhotoOverlay = nextOverlay;
+          p.onFeaturedPhotoHover?.(nextOverlay);
+        }
+      } else {
+        isHoveringFeaturedPhoto = false;
+        if (lastPhotoOverlay !== null) {
+          lastPhotoOverlay = null;
+          p.onFeaturedPhotoHover?.(null);
+        }
+      }
 
       renderer.render(scene, camera);
     };
