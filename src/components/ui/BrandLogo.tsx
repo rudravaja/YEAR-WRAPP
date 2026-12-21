@@ -5,42 +5,40 @@ interface BrandLogoProps {
   variant?: 'main' | 'gallery';
 }
 
-export const BrandLogo: React.FC<BrandLogoProps> = ({ size = 30, variant = 'main' }) => {
-  const isGallery = variant === 'gallery';
-  const accent = isGallery ? '#A78BFA' : '#F76B26';
-  const uid = isGallery ? 'g' : 'm';
+export const BrandLogo: React.FC<BrandLogoProps> = ({ size = 22, variant = 'main' }) => {
+  const accent = variant === 'gallery' ? '#A78BFA' : '#F76B26';
 
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 64 64"
+      viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
       style={{ flexShrink: 0 }}
     >
-      <rect
-        x="2"
-        y="2"
-        width="60"
-        height="60"
-        rx="14"
-        fill="#18181C"
-        stroke="rgba(255, 255, 255, 0.14)"
-        strokeWidth="1.5"
-      />
+      {/* Clean UI/UX Layers + Design Node Icon (no outer box) */}
       <path
-        d="M16 44V21L26.5 34.5L32 27.5L37.5 34.5L48 21V44"
-        stroke="#FFFFFF"
-        strokeWidth="3.6"
+        d="M12 2.5L21 7.2L12 11.9L3 7.2L12 2.5Z"
+        stroke={accent}
+        strokeWidth="1.9"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        id={`tri-${uid}`}
-        d="M32 34L38.5 45H25.5L32 34Z"
-        fill={accent}
+        d="M3 12L12 16.7L21 12"
+        stroke="#FFFFFF"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M3 16.8L12 21.5L21 16.8"
+        stroke="rgba(255, 255, 255, 0.65)"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   );

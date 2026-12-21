@@ -151,7 +151,7 @@ export const Navigation: React.FC<NavigationProps> = ({
               padding: 0,
             }}
           >
-            <BrandLogo size={30} variant={bookVariant} />
+            <BrandLogo size={20} variant={bookVariant} />
             <span className="font-editorial" style={{ fontSize: '1.15rem', fontWeight: 600, letterSpacing: '0.04em', color: '#ffffff' }}>
               {bookVariant === 'gallery' ? 'MEETANSHI MEMORIES' : 'A YEAR OF INNOVATION'}
             </span>

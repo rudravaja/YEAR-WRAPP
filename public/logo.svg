@@ -1,15 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1E1E24" />
-      <stop offset="100%" stop-color="#0E0E11" />
-    </linearGradient>
-    <linearGradient id="tri" x1="18" y1="16" x2="46" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FF9E6D" />
-      <stop offset="100%" stop-color="#F76B26" />
-    </linearGradient>
-  </defs>
-  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)" stroke="#F76B26" stroke-width="1.8" stroke-opacity="0.85" />
-  <path d="M16 44V21L26.5 34.5L32 27.5L37.5 34.5L48 21V44" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M32 34L38.5 45H25.5L32 34Z" fill="url(#tri)" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <path d="M12 2.5L21 7.2L12 11.9L3 7.2L12 2.5Z" stroke="#F76B26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M3 12L12 16.7L21 12" stroke="#18181B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M3 16.8L12 21.5L21 16.8" stroke="#71717A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
 </svg>
