@@ -52,7 +52,9 @@ export function App() {
     [activeBook]
   );
 
-  const [, setIsFlipping] = useState(false);
+  const handleFlipStateChange = useCallback((_isFlipping: boolean) => {
+    // Flipping state is managed inside BookScene's 60fps loop to avoid unnecessary App re-renders
+  }, []);
   const [inspectionMode, setInspectionMode] = useState(false);
   const [isDefaultAngle, setIsDefaultAngle] = useState(true);
   const [zoom, setZoom] = useState(1);
@@ -212,6 +214,18 @@ export function App() {
     }
   }, []);
 
+  const handleZoomIn = useCallback(() => {
+    setZoom((z) => Math.min(1.25, Math.round((z + 0.05) * 100) / 100));
+  }, []);
+
+  const handleZoomOut = useCallback(() => {
+    setZoom((z) => Math.max(0.8, Math.round((z - 0.05) * 100) / 100));
+  }, []);
+
+  const handleResetZoom = useCallback(() => {
+    setZoom(1);
+  }, []);
+
   const handleResetView = useCallback(() => {
     setInspectionMode(false);
     setZoom(1);
@@ -236,6 +250,7 @@ export function App() {
         mobilePage={mobilePage}
         totalSpreads={totalSpreads}
         inspectionMode={inspectionMode}
+        zoom={zoom}
         muted={muted}
         isFullscreen={isFullscreen}
         onPrev={handlePrev}
@@ -252,6 +267,9 @@ export function App() {
             return next;
           });
         }}
+        onZoomIn={handleZoomIn}
+        onZoomOut={handleZoomOut}
+        onResetZoom={handleResetZoom}
         onResetView={handleResetView}
         onToggleMute={toggleMute}
         onToggleFullscreen={handleToggleFullscreen}
@@ -293,8 +311,9 @@ export function App() {
             }));
           }}
           onMobilePageChange={goToMobilePage}
-          onFlipStateChange={setIsFlipping}
+          onFlipStateChange={handleFlipStateChange}
           onRotationChange={setIsDefaultAngle}
+          onZoomChange={setZoom}
           onFeaturedPhotoHover={setHoveredPhotoRect}
           onOpenGalleryBook={handleOpenGalleryBook}
           onTransitionStateChange={setIsTransitioning}
@@ -415,6 +434,7 @@ export function App() {
               display: 'flex',
               alignItems: 'center',
               gap: '10px',
+              pointerEvents: 'none',
             }}
           >
             <span>360° Inspection Active — Drag to rotate</span>
@@ -430,6 +450,7 @@ export function App() {
                 fontSize: '10px',
                 fontWeight: 700,
                 cursor: 'pointer',
+                pointerEvents: 'auto',
               }}
             >
               Return to Reading
@@ -460,7 +481,7 @@ export function App() {
       )}
 
       {/* Interactive Indicator & Hover/Click Feedback over Page 12 Featured Photo */}
-      {isOpen && hoveredPhotoRect && (!isTransitioning || photoClickActive) && (
+      {isOpen && hoveredPhotoRect && ((!inspectionMode && isDefaultAngle && !isTransitioning) || photoClickActive) && (
         <>
           {/* One-time gentle arrival halo when user first reaches Page 12 */}
           {showFirstPhotoHint && !photoClickActive && (

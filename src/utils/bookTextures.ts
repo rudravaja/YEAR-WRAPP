@@ -286,7 +286,7 @@ export function createFrontCoverTexture(
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -331,7 +331,7 @@ export function createBackCoverTexture(
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -413,9 +413,10 @@ function drawRoundRect(
 ) {
   ctx.save();
   if (shadow) {
-    ctx.shadowColor = 'rgba(18, 18, 20, 0.07)';
-    ctx.shadowBlur = 16;
-    ctx.shadowOffsetY = 6;
+    ctx.beginPath();
+    ctx.roundRect(x, y + 3, w, h, r);
+    ctx.fillStyle = 'rgba(18, 18, 20, 0.06)';
+    ctx.fill();
   }
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
@@ -423,7 +424,6 @@ function drawRoundRect(
     ctx.fillStyle = fill;
     ctx.fill();
   }
-  ctx.shadowColor = 'transparent';
   if (stroke) {
     ctx.strokeStyle = stroke;
     ctx.lineWidth = lineWidth;
@@ -586,6 +586,27 @@ export function updatePage5StatsTexture(tex: THREE.CanvasTexture | undefined, st
   tex.needsUpdate = true;
 }
 
+let cachedDotPattern: CanvasPattern | null = null;
+function drawDotGrid(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  if (!cachedDotPattern && typeof document !== 'undefined') {
+    const patCanvas = document.createElement('canvas');
+    patCanvas.width = 30;
+    patCanvas.height = 30;
+    const pCtx = patCanvas.getContext('2d');
+    if (pCtx) {
+      pCtx.fillStyle = 'rgba(24, 24, 27, 0.04)';
+      pCtx.fillRect(18, 18, 1.8, 1.8);
+      cachedDotPattern = ctx.createPattern(patCanvas, 'repeat');
+    }
+  }
+  if (cachedDotPattern) {
+    ctx.save();
+    ctx.fillStyle = cachedDotPattern;
+    ctx.fillRect(48, 48, w - 84, h - 84);
+    ctx.restore();
+  }
+}
+
 export function createPageTexture(
   pageNumber: number,
   data: PassportData,
@@ -604,13 +625,8 @@ export function createPageTexture(
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Subtle architectural grid dots
-  ctx.fillStyle = 'rgba(24, 24, 27, 0.04)';
-  for (let gx = 48; gx < canvas.width - 36; gx += 30) {
-    for (let gy = 48; gy < canvas.height - 36; gy += 30) {
-      ctx.fillRect(gx, gy, 1.8, 1.8);
-    }
-  }
+  // Subtle architectural grid dots (cached pattern)
+  drawDotGrid(ctx, canvas.width, canvas.height);
 
   // Spiral punch holes aligned with 3D rings
   const isLeft = pageNumber % 2 === 1;
@@ -1489,6 +1505,6 @@ export function createPageTexture(
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = 4;
   return tex;
 }

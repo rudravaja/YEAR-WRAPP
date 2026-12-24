@@ -11,6 +11,8 @@ import {
   Database,
   Share2,
   List,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { PassportData } from '../../data/passportSchema';
 import { BrandLogo } from './BrandLogo';
@@ -52,6 +54,7 @@ interface NavigationProps {
   mobilePage: number;
   totalSpreads: number;
   inspectionMode: boolean;
+  zoom: number;
   muted: boolean;
   isFullscreen: boolean;
   onPrev: () => void;
@@ -59,6 +62,9 @@ interface NavigationProps {
   onGoToSpread: (spread: number) => void;
   onGoToMobilePage: (pageIndex: number) => void;
   onToggleInspection: () => void;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+  onResetZoom: () => void;
   onResetView: () => void;
   onToggleMute: () => void;
   onToggleFullscreen: () => void;
@@ -93,6 +99,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   mobilePage,
   totalSpreads,
   inspectionMode,
+  zoom,
   muted,
   isFullscreen,
   onPrev,
@@ -100,6 +107,9 @@ export const Navigation: React.FC<NavigationProps> = ({
   onGoToSpread,
   onGoToMobilePage,
   onToggleInspection,
+  onZoomIn,
+  onZoomOut,
+  onResetZoom,
   onResetView,
   onToggleMute,
   onToggleFullscreen,
@@ -266,6 +276,88 @@ export const Navigation: React.FC<NavigationProps> = ({
               )}
             </div>
           )}
+
+          {/* Minimal Zoom Controls (80% - 125%, 5% steps) */}
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              borderRadius: '6px',
+              border: '1px solid rgba(212, 175, 99, 0.24)',
+              background: 'rgba(20, 17, 14, 0.78)',
+              backdropFilter: 'blur(8px)',
+              overflow: 'hidden',
+            }}
+          >
+            <button
+              type="button"
+              onClick={onZoomOut}
+              disabled={zoom <= 0.8}
+              title="Zoom Out (-5%, Min 80%)"
+              style={{
+                ...iconBtnStyle,
+                border: 'none',
+                borderRadius: 0,
+                background: 'transparent',
+                opacity: zoom <= 0.8 ? 0.35 : 1,
+                cursor: zoom <= 0.8 ? 'not-allowed' : 'pointer',
+              }}
+            >
+              <ZoomOut size={14} />
+            </button>
+            <span
+              className="font-mono-code"
+              style={{
+                padding: '7px 6px',
+                borderLeft: '1px solid rgba(212, 175, 99, 0.16)',
+                borderRight: '1px solid rgba(212, 175, 99, 0.16)',
+                color: Math.abs(zoom - 1) > 0.005 ? '#F76B26' : '#ede4d1',
+                fontSize: '11px',
+                fontWeight: 600,
+                minWidth: '46px',
+                textAlign: 'center',
+                userSelect: 'none',
+              }}
+            >
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={onZoomIn}
+              disabled={zoom >= 1.25}
+              title="Zoom In (+5%, Max 125%)"
+              style={{
+                ...iconBtnStyle,
+                border: 'none',
+                borderRadius: 0,
+                background: 'transparent',
+                opacity: zoom >= 1.25 ? 0.35 : 1,
+                cursor: zoom >= 1.25 ? 'not-allowed' : 'pointer',
+              }}
+            >
+              <ZoomIn size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={onResetZoom}
+              disabled={Math.abs(zoom - 1) <= 0.005}
+              title="Reset Zoom to 100%"
+              className="font-mono-code"
+              style={{
+                padding: '7px 8px',
+                border: 'none',
+                borderLeft: '1px solid rgba(212, 175, 99, 0.16)',
+                background: 'transparent',
+                color: '#ede4d1',
+                fontSize: '10px',
+                fontWeight: 600,
+                opacity: Math.abs(zoom - 1) <= 0.005 ? 0.35 : 1,
+                cursor: Math.abs(zoom - 1) <= 0.005 ? 'not-allowed' : 'pointer',
+              }}
+            >
+              Reset
+            </button>
+          </div>
 
           <button
             type="button"

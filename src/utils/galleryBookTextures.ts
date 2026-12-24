@@ -115,7 +115,7 @@ export function createGalleryCoverTexture(year: number, _logoImg?: HTMLImageElem
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -150,7 +150,7 @@ export function createGalleryBackCoverTexture(year: number): THREE.CanvasTexture
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -271,6 +271,27 @@ const GALLERY_PAGE_META: Record<number, { chapter: string; title: string }> = {
   8: { chapter: 'ARCHIVE INDEX', title: 'MEMORIES DIRECTORY' },
 };
 
+let cachedGalleryDotPattern: CanvasPattern | null = null;
+function drawGalleryDotGrid(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  if (!cachedGalleryDotPattern && typeof document !== 'undefined') {
+    const patCanvas = document.createElement('canvas');
+    patCanvas.width = 30;
+    patCanvas.height = 30;
+    const pCtx = patCanvas.getContext('2d');
+    if (pCtx) {
+      pCtx.fillStyle = 'rgba(24, 24, 27, 0.04)';
+      pCtx.fillRect(18, 18, 1.8, 1.8);
+      cachedGalleryDotPattern = ctx.createPattern(patCanvas, 'repeat');
+    }
+  }
+  if (cachedGalleryDotPattern) {
+    ctx.save();
+    ctx.fillStyle = cachedGalleryDotPattern;
+    ctx.fillRect(48, 48, w - 84, h - 84);
+    ctx.restore();
+  }
+}
+
 export function createGalleryPageTexture(
   pageNumber: number,
   year: number,
@@ -288,12 +309,7 @@ export function createGalleryPageTexture(
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = 'rgba(24, 24, 27, 0.04)';
-  for (let gx = 48; gx < canvas.width - 36; gx += 30) {
-    for (let gy = 48; gy < canvas.height - 36; gy += 30) {
-      ctx.fillRect(gx, gy, 1.8, 1.8);
-    }
-  }
+  drawGalleryDotGrid(ctx, canvas.width, canvas.height);
 
   const isLeft = pageNumber % 2 === 1;
   const punchX = isLeft ? canvas.width - 43 : 43;
@@ -434,6 +450,6 @@ export function createGalleryPageTexture(
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = 4;
   return tex;
 }

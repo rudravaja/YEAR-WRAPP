@@ -505,13 +505,15 @@ export function createBookRig(
     if (lastLeftPage !== leftPageNum || lastRightPage !== rightPageNum || dirty) {
       const lTex = textures.pages[leftPageNum];
       const rTex = textures.pages[rightPageNum];
-      if (lTex) {
+      if (lTex && leftPageFaceMat.map !== lTex) {
+        const hadMap = leftPageFaceMat.map !== null;
         leftPageFaceMat.map = lTex;
-        leftPageFaceMat.needsUpdate = true;
+        if (!hadMap) leftPageFaceMat.needsUpdate = true;
       }
-      if (rTex) {
+      if (rTex && rightPageFaceMat.map !== rTex) {
+        const hadMap = rightPageFaceMat.map !== null;
         rightPageFaceMat.map = rTex;
-        rightPageFaceMat.needsUpdate = true;
+        if (!hadMap) rightPageFaceMat.needsUpdate = true;
       }
       lastLeftPage = leftPageNum;
       lastRightPage = rightPageNum;
@@ -524,13 +526,15 @@ export function createBookRig(
     const backPageNum = dir === 1 ? toSpread * 2 + 1 : fromSpread * 2 + 1;
     const fTex = textures.pages[frontPageNum];
     const bTex = textures.pages[backPageNum];
-    if (fTex) {
+    if (fTex && turnFrontMat.map !== fTex) {
+      const hadMap = turnFrontMat.map !== null;
       turnFrontMat.map = fTex;
-      turnFrontMat.needsUpdate = true;
+      if (!hadMap) turnFrontMat.needsUpdate = true;
     }
-    if (bTex) {
+    if (bTex && turnBackMat.map !== bTex) {
+      const hadMap = turnBackMat.map !== null;
       turnBackMat.map = bTex;
-      turnBackMat.needsUpdate = true;
+      if (!hadMap) turnBackMat.needsUpdate = true;
     }
   };
 

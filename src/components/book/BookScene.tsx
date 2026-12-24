@@ -58,6 +58,7 @@ export interface BookSceneProps {
   onMobilePageChange: (nextPage: number) => void;
   onFlipStateChange: (isFlipping: boolean) => void;
   onRotationChange?: (isDefaultAngle: boolean) => void;
+  onZoomChange?: (nextZoom: number) => void;
   onFeaturedPhotoHover?: (state: FeaturedPhotoOverlayState | null) => void;
   onOpenGalleryBook?: () => void;
   onTransitionStateChange?: (isTransitioning: boolean) => void;
@@ -88,6 +89,7 @@ export const BookScene: React.FC<BookSceneProps> = ({
   onMobilePageChange,
   onFlipStateChange,
   onRotationChange,
+  onZoomChange,
   onFeaturedPhotoHover,
   onOpenGalleryBook,
   onTransitionStateChange,
@@ -112,6 +114,7 @@ export const BookScene: React.FC<BookSceneProps> = ({
     onMobilePageChange,
     onFlipStateChange,
     onRotationChange,
+    onZoomChange,
     onFeaturedPhotoHover,
     onOpenGalleryBook,
     onTransitionStateChange,
@@ -130,6 +133,7 @@ export const BookScene: React.FC<BookSceneProps> = ({
     onMobilePageChange,
     onFlipStateChange,
     onRotationChange,
+    onZoomChange,
     onFeaturedPhotoHover,
     onOpenGalleryBook,
     onTransitionStateChange,
@@ -140,6 +144,8 @@ export const BookScene: React.FC<BookSceneProps> = ({
   const galleryImgsRef = useRef<(HTMLImageElement | null)[]>([]);
   const featuredCoverImgRef = useRef<HTMLImageElement | null>(null);
   const mainAssetsRef = useRef<MainBookAssets>({});
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const gpuReadyTexturesRef = useRef(new WeakSet<THREE.Texture>());
   const statsAnimRef = useRef({
     progress: 1,
     active: false,
@@ -147,8 +153,43 @@ export const BookScene: React.FC<BookSceneProps> = ({
     lastStepTime: 0,
   });
 
+  const ensureTextureGpuReady = useCallback((tex: THREE.Texture | undefined) => {
+    const renderer = rendererRef.current;
+    if (!renderer || !tex || gpuReadyTexturesRef.current.has(tex)) return false;
+    gpuReadyTexturesRef.current.add(tex);
+    renderer.initTexture(tex);
+    return true;
+  }, []);
+
+  const prewarmAdjacentSpreads = useCallback(
+    (rig: BookRig | null, spread: number) => {
+      if (!rig) return;
+      for (let s = Math.max(0, spread - 1); s <= Math.min(rig.totalSpreads - 1, spread + 2); s++) {
+        ensureTextureGpuReady(rig.textures.pages[s * 2 + 1]);
+        ensureTextureGpuReady(rig.textures.pages[s * 2 + 2]);
+      }
+    },
+    [ensureTextureGpuReady]
+  );
+
   useEffect(() => {
     let active = true;
+    const loadAndDecode = (src: string, onReady: (img: HTMLImageElement) => void) =>
+      new Promise<void>((resolve) => {
+        const img = new Image();
+        img.onload = async () => {
+          try {
+            if (typeof img.decode === 'function') await img.decode();
+          } catch {
+            // Ignore decode failures on fallback
+          }
+          if (active) onReady(img);
+          resolve();
+        };
+        img.onerror = () => resolve();
+        img.src = src;
+      });
+
     const assetSources: [keyof MainBookAssets, string][] = [
       ['logo', '/meetanshi/logo.png'],
       ['ceo', '/meetanshi/ceo.png'],
@@ -165,33 +206,33 @@ export const BookScene: React.FC<BookSceneProps> = ({
       ['shopifyStore', '/ecommerce/shopify-store-1.jpg'],
     ];
 
-    assetSources.forEach(([key, src]) => {
-      const img = new Image();
-      img.onload = () => {
+    const tasks: Promise<void>[] = assetSources.map(([key, src]) =>
+      loadAndDecode(src, (img) => {
         mainAssetsRef.current[key] = img;
-        if (active) setPhotoLoadTick((t) => t + 1);
-      };
-      img.src = src;
-    });
+      })
+    );
 
     if (PHOTO_STORY_DATA.featuredCoverSrc) {
-      const fImg = new Image();
-      fImg.onload = () => {
-        featuredCoverImgRef.current = fImg;
-        if (active) setPhotoLoadTick((t) => t + 1);
-      };
-      fImg.src = PHOTO_STORY_DATA.featuredCoverSrc;
+      tasks.push(
+        loadAndDecode(PHOTO_STORY_DATA.featuredCoverSrc, (img) => {
+          featuredCoverImgRef.current = img;
+        })
+      );
     }
 
-    galleryImgsRef.current = PHOTO_STORY_DATA.photos.map((photo, idx) => {
-      const img = new Image();
-      img.onload = () => {
-        galleryImgsRef.current[idx] = img;
-        if (active) setPhotoLoadTick((t) => t + 1);
-      };
-      img.src = photo.src;
-      return img;
+    PHOTO_STORY_DATA.photos.forEach((photo, idx) => {
+      tasks.push(
+        loadAndDecode(photo.src, (img) => {
+          galleryImgsRef.current[idx] = img;
+        })
+      );
     });
+
+    // Batch all preloaded & decoded images into a single texture rebuild
+    Promise.allSettled(tasks).then(() => {
+      if (active) setPhotoLoadTick((t) => t + 1);
+    });
+
     return () => {
       active = false;
     };
@@ -248,19 +289,24 @@ export const BookScene: React.FC<BookSceneProps> = ({
   useEffect(() => {
     if (mainRigRef.current) {
       mainRigRef.current.updateTextures(buildMainTextures(data));
+      prewarmAdjacentSpreads(mainRigRef.current, mainRigRef.current.state.logicalSpread);
     }
     if (galleryRigRef.current) {
       galleryRigRef.current.updateTextures(buildGalleryTextures(data.year));
+      prewarmAdjacentSpreads(galleryRigRef.current, galleryRigRef.current.state.logicalSpread);
     }
-  }, [data, fontsLoaded, photoLoadTick, buildMainTextures, buildGalleryTextures]);
+  }, [data, fontsLoaded, photoLoadTick, buildMainTextures, buildGalleryTextures, prewarmAdjacentSpreads]);
 
   // Camera & Transition state
   const camStateRef = useRef({
     camX: 0,
     camY: 0.25,
+    targetCamX: 0,
+    targetCamY: 0.25,
     camZ: 9.0 * 1.671,
     baseCamZ: 9.0 * 1.671,
     targetCamZ: 9.0 * 1.671,
+    currentZoom: 1,
     phase: 'IDLE' as BookTransitionPhase,
     progress: 0,
     fromBook: 'main' as 'main' | 'gallery',
@@ -312,8 +358,13 @@ export const BookScene: React.FC<BookSceneProps> = ({
   }, [mainState, galleryState, activeBook, inspectionMode, isMobile, syncRigTargets]);
 
   useEffect(() => {
+    const clampedZoom = Math.max(0.8, Math.min(1.25, zoom));
     const baseZ = (isMobile ? (activeBookState.isOpen ? 8.8 : 9.6) : activeBookState.isOpen ? 8.2 : 9.0) * 1.671;
-    camStateRef.current.targetCamZ = baseZ / Math.max(0.65, Math.min(1.6, zoom));
+    const cs = camStateRef.current;
+    cs.currentZoom = clampedZoom;
+    cs.targetCamZ = baseZ / clampedZoom;
+    cs.targetCamX = 0;
+    cs.targetCamY = 0.25;
   }, [zoom, activeBookState.isOpen, isMobile]);
 
   useEffect(() => {
@@ -323,6 +374,8 @@ export const BookScene: React.FC<BookSceneProps> = ({
     const side = activeBook === 'gallery' ? galleryState : mainState;
     rig.state.targetRotX = 0.08;
     rig.state.targetRotY = side.isOpen ? 0 : side.closedSide === 'back' ? 0.24 : -0.24;
+    camStateRef.current.targetCamX = 0;
+    camStateRef.current.targetCamY = 0.25;
     onRotationChange?.(true);
   }, [resetSignal, activeBook, mainState, galleryState, onRotationChange]);
 
@@ -393,15 +446,17 @@ export const BookScene: React.FC<BookSceneProps> = ({
       s.turnDirection = dir;
       s.turnFromSpread = fromSpread;
       s.turnToSpread = toSpread;
-      s.turnProgress = dir === 1 ? 0.005 : 0.995;
+      s.turnProgress = dir === 1 ? 0.01 : 0.99;
       s.targetTurnProgress = dir === 1 ? 1 : 0;
-      s.turnVelocity = 0;
       s.turnSpeedFactor = Math.max(0.85, Math.min(3.4, speedFactor));
+      // Immediate initial lift velocity so the turn starts visibly on frame 1
+      s.turnVelocity = dir * 1.45 * s.turnSpeedFactor;
+      prewarmAdjacentSpreads(rig, toSpread);
       rig.assignTurnTextures(fromSpread, toSpread, dir);
       s.lastAssignedPair = `${fromSpread}-${toSpread}-${dir}`;
       propsRef.current.onFlipStateChange(true);
     },
-    []
+    [prewarmAdjacentSpreads]
   );
 
   const enqueueOrReverseTurn = useCallback(
@@ -613,6 +668,7 @@ export const BookScene: React.FC<BookSceneProps> = ({
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
+    rendererRef.current = renderer;
     container.appendChild(renderer.domElement);
 
     const ambientLight = new THREE.AmbientLight(0xfff5e4, 0.72);
@@ -621,15 +677,15 @@ export const BookScene: React.FC<BookSceneProps> = ({
     const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.85);
     keyLight.position.set(0, 4.5, 7.5);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.width = 2048;
-    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.mapSize.width = 1024;
+    keyLight.shadow.mapSize.height = 1024;
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 20;
     keyLight.shadow.camera.left = -4.5;
     keyLight.shadow.camera.right = 4.5;
     keyLight.shadow.camera.top = 3.5;
     keyLight.shadow.camera.bottom = -3.5;
-    keyLight.shadow.radius = 4.5;
+    keyLight.shadow.radius = 3;
     keyLight.shadow.bias = -0.0002;
     keyLight.shadow.intensity = 0.82;
     scene.add(keyLight);
@@ -662,6 +718,11 @@ export const BookScene: React.FC<BookSceneProps> = ({
     galleryRig.state.logicalSpread = propsRef.current.galleryState.spread;
     mainRigRef.current = mainRig;
     galleryRigRef.current = galleryRig;
+
+    // Immediately pre-upload visible covers and initial spread pages to GPU
+    ensureTextureGpuReady(mainRig.textures.frontCover);
+    ensureTextureGpuReady(mainRig.textures.backCover);
+    prewarmAdjacentSpreads(mainRig, mainRig.state.logicalSpread);
 
     scene.add(mainRig.root);
     scene.add(galleryRig.root);
@@ -866,10 +927,26 @@ export const BookScene: React.FC<BookSceneProps> = ({
         // Ignore
       }
 
+      if (p.inspectionMode) {
+        pointerMode = 'rotate';
+        isHoveringFeaturedPhoto = false;
+        if (lastPhotoOverlay !== null) {
+          lastPhotoOverlay = null;
+          p.onFeaturedPhotoHover?.(null);
+        }
+        renderer.domElement.style.cursor = 'grabbing';
+        return;
+      }
+
       const { isOverBook, hits, nx } = hitTestBook(e.clientX, e.clientY);
 
-      if (p.inspectionMode || !isOverBook) {
+      if (!isOverBook) {
         pointerMode = 'rotate';
+        isHoveringFeaturedPhoto = false;
+        if (lastPhotoOverlay !== null) {
+          lastPhotoOverlay = null;
+          p.onFeaturedPhotoHover?.(null);
+        }
         renderer.domElement.style.cursor = 'grabbing';
         return;
       }
@@ -1131,6 +1208,7 @@ export const BookScene: React.FC<BookSceneProps> = ({
         if (!dragMoved) {
           s.targetTurnProgress = s.turnDirection === 1 ? 1 : 0;
           s.interactionState = 'COMPLETING_FLIP';
+          s.turnVelocity = s.turnDirection * 1.45 * s.turnSpeedFactor;
           reportSpreadChange(p.activeBook, s.turnToSpread);
         } else if (s.turnDirection === 1) {
           const shouldComplete =
@@ -1185,17 +1263,48 @@ export const BookScene: React.FC<BookSceneProps> = ({
       renderer.domElement.style.cursor = propsRef.current.inspectionMode ? 'grab' : 'pointer';
     };
 
+    const applyControlledZoom = (nextZoomRaw: number) => {
+      const p = propsRef.current;
+      const cs = camStateRef.current;
+      const prevZoom = cs.currentZoom;
+      const nextZoom = Math.max(0.8, Math.min(1.25, Math.round(nextZoomRaw * 100) / 100));
+      if (Math.abs(nextZoom - prevZoom) < 0.005) return;
+
+      const side = getActiveSideState();
+      const baseZ = (p.isMobile ? (side.isOpen ? 8.8 : 9.6) : side.isOpen ? 8.2 : 9.0) * 1.671;
+      cs.currentZoom = nextZoom;
+      cs.targetCamZ = baseZ / nextZoom;
+      cs.targetCamX = 0;
+      cs.targetCamY = 0.25;
+
+      if (Math.round(nextZoom * 100) !== Math.round(prevZoom * 100)) {
+        p.onZoomChange?.(nextZoom);
+      }
+    };
+
     const onWheel = (e: WheelEvent) => {
       if (camStateRef.current.phase !== 'IDLE') return;
       const p = propsRef.current;
-      if (p.inspectionMode) return;
       const rig = getActiveRig();
       const side = getActiveSideState();
       const s = rig.state;
       if (s.isDraggingPage) return;
 
       const { isOverBook } = hitTestBook(e.clientX, e.clientY);
-      if (!isOverBook) return;
+      const isZoomGesture = e.ctrlKey || e.metaKey || p.inspectionMode || !isOverBook;
+
+      if (isZoomGesture) {
+        e.preventDefault();
+        const rawDelta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+        const normalizedDelta =
+          e.deltaMode === 1 ? rawDelta * 36 : e.deltaMode === 2 ? rawDelta * 400 : rawDelta;
+        if (Math.abs(normalizedDelta) < 2) return;
+        // Controlled zoom step (capped at +/- 5% per wheel event)
+        const step = Math.max(-0.05, Math.min(0.05, -normalizedDelta * 0.00045));
+        applyControlledZoom(camStateRef.current.currentZoom + step);
+        return;
+      }
+
       e.preventDefault();
       const rawDelta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
       const normalizedDelta =
@@ -1275,9 +1384,39 @@ export const BookScene: React.FC<BookSceneProps> = ({
       }
     };
 
+    let activePinchDist = 0;
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        activePinchDist = Math.hypot(dx, dy);
+      }
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 2 && activePinchDist > 0) {
+        e.preventDefault();
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const nextDist = Math.hypot(dx, dy);
+        if (nextDist > 10) {
+          const ratio = nextDist / activePinchDist;
+          activePinchDist = nextDist;
+          const clampedDelta = Math.max(-0.05, Math.min(0.05, (ratio - 1) * camStateRef.current.currentZoom));
+          applyControlledZoom(camStateRef.current.currentZoom + clampedDelta);
+        }
+      }
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) activePinchDist = 0;
+    };
+
     const domEl = renderer.domElement;
     domEl.addEventListener('pointerdown', onPointerDown);
     domEl.addEventListener('wheel', onWheel, { passive: false });
+    domEl.addEventListener('touchstart', onTouchStart, { passive: true });
+    domEl.addEventListener('touchmove', onTouchMove, { passive: false });
+    domEl.addEventListener('touchend', onTouchEnd, { passive: true });
+    domEl.addEventListener('touchcancel', onTouchEnd, { passive: true });
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerCancelOrBlur);
@@ -1480,8 +1619,10 @@ export const BookScene: React.FC<BookSceneProps> = ({
           p.onTransitionStateChange?.(false);
         }
       } else {
+        cs.camX += (cs.targetCamX - cs.camX) * damp;
+        cs.camY += (cs.targetCamY - cs.camY) * damp;
         cs.camZ = cs.baseCamZ;
-        camera.position.set(0, 0.25, cs.camZ);
+        camera.position.set(cs.camX, cs.camY, cs.camZ);
         mainRig.root.visible = p.activeBook === 'main';
         galleryRig.root.visible = p.activeBook === 'gallery';
         mainRig.root.scale.setScalar(1);
@@ -1501,6 +1642,34 @@ export const BookScene: React.FC<BookSceneProps> = ({
 
       if (mainRig.root.visible) stepTurningRig(mainRig, p.mainState, true, dt);
       if (galleryRig.root.visible) stepTurningRig(galleryRig, p.galleryState, false, dt);
+
+      // Incrementally pre-upload 1 uncached page texture per frame during idle/reading so turns never stall
+      const activeRigForPrewarm = p.activeBook === 'gallery' ? galleryRig : mainRig;
+      if (!activeRigForPrewarm.state.isTurning) {
+        const curSpread = activeRigForPrewarm.state.logicalSpread;
+        let uploadedOne = false;
+        for (
+          let s = Math.max(0, curSpread - 1);
+          s <= Math.min(activeRigForPrewarm.totalSpreads - 1, curSpread + 2) && !uploadedOne;
+          s++
+        ) {
+          if (ensureTextureGpuReady(activeRigForPrewarm.textures.pages[s * 2 + 1])) uploadedOne = true;
+          else if (ensureTextureGpuReady(activeRigForPrewarm.textures.pages[s * 2 + 2])) uploadedOne = true;
+        }
+        if (!uploadedOne) {
+          for (let page = 1; page <= activeRigForPrewarm.pageCount; page++) {
+            if (ensureTextureGpuReady(activeRigForPrewarm.textures.pages[page])) {
+              uploadedOne = true;
+              break;
+            }
+          }
+        }
+        if (!uploadedOne && p.activeBook === 'main') {
+          ensureTextureGpuReady(galleryRig.textures.frontCover) ||
+            ensureTextureGpuReady(galleryRig.textures.pages[1]) ||
+            ensureTextureGpuReady(galleryRig.textures.pages[2]);
+        }
+      }
 
       // Animate Chapter 5 (Page 5) achievement numbers smoothly when Spread 2 becomes visible
       const isTurningToStats =
@@ -1552,11 +1721,18 @@ export const BookScene: React.FC<BookSceneProps> = ({
       const coverSettled =
         Math.abs(mainRig.state.targetCoverAngle - mainRig.state.coverAngle) < 0.08 &&
         Math.abs(mainRig.state.targetBackCoverAngle - mainRig.state.backCoverAngle) < 0.08;
+      const isAtDefaultReadingAngle =
+        pointerMode !== 'rotate' &&
+        Math.abs(mainRig.state.rotX - 0.08) < 0.015 &&
+        Math.abs(mainRig.state.rotY) < 0.015 &&
+        Math.abs(mainRig.state.targetRotX - 0.08) < 0.015 &&
+        Math.abs(mainRig.state.targetRotY) < 0.015;
       const shouldShowPhotoOverlay =
         p.activeBook === 'main' &&
         cs.phase === 'IDLE' &&
         mainSide.isOpen &&
         !p.inspectionMode &&
+        isAtDefaultReadingAngle &&
         !mainRig.state.isTurning &&
         coverSettled &&
         mainRig.state.logicalSpread === mainRig.totalSpreads - 1 &&
@@ -1602,6 +1778,10 @@ export const BookScene: React.FC<BookSceneProps> = ({
       resizeObserver.disconnect();
       domEl.removeEventListener('pointerdown', onPointerDown);
       domEl.removeEventListener('wheel', onWheel);
+      domEl.removeEventListener('touchstart', onTouchStart);
+      domEl.removeEventListener('touchmove', onTouchMove);
+      domEl.removeEventListener('touchend', onTouchEnd);
+      domEl.removeEventListener('touchcancel', onTouchEnd);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerCancelOrBlur);
@@ -1613,6 +1793,7 @@ export const BookScene: React.FC<BookSceneProps> = ({
       coverShadowTex.dispose();
       particleGeo.dispose();
       particleMat.dispose();
+      rendererRef.current = null;
       renderer.dispose();
       if (domEl.parentNode === container) {
         container.removeChild(domEl);
