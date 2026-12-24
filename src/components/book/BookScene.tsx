@@ -687,6 +687,7 @@ export const BookScene: React.FC<BookSceneProps> = ({
     keyLight.shadow.camera.bottom = -3.5;
     keyLight.shadow.radius = 3;
     keyLight.shadow.bias = -0.0002;
+    keyLight.shadow.normalBias = 0.02;
     keyLight.shadow.intensity = 0.82;
     scene.add(keyLight);
 
@@ -1042,11 +1043,21 @@ export const BookScene: React.FC<BookSceneProps> = ({
         pointerMode = 'cover-drag';
         coverDragKind = 'back';
         coverDragInitialOpen = true;
+        isHoveringFeaturedPhoto = false;
+        if (lastPhotoOverlay !== null) {
+          lastPhotoOverlay = null;
+          p.onFeaturedPhotoHover?.(null);
+        }
         renderer.domElement.style.cursor = 'grabbing';
       } else if (!goForward && currentSpread === 0) {
         pointerMode = 'cover-drag';
         coverDragKind = 'front';
         coverDragInitialOpen = true;
+        isHoveringFeaturedPhoto = false;
+        if (lastPhotoOverlay !== null) {
+          lastPhotoOverlay = null;
+          p.onFeaturedPhotoHover?.(null);
+        }
         renderer.domElement.style.cursor = 'grabbing';
       } else {
         pointerMode = 'none';
@@ -1719,8 +1730,11 @@ export const BookScene: React.FC<BookSceneProps> = ({
 
       const mainSide = p.mainState;
       const coverSettled =
-        Math.abs(mainRig.state.targetCoverAngle - mainRig.state.coverAngle) < 0.08 &&
-        Math.abs(mainRig.state.targetBackCoverAngle - mainRig.state.backCoverAngle) < 0.08;
+        pointerMode !== 'cover-drag' &&
+        Math.abs(mainRig.state.coverAngle + Math.PI) < 0.015 &&
+        Math.abs(mainRig.state.targetCoverAngle + Math.PI) < 0.015 &&
+        Math.abs(mainRig.state.backCoverAngle) < 0.015 &&
+        Math.abs(mainRig.state.targetBackCoverAngle) < 0.015;
       const isAtDefaultReadingAngle =
         pointerMode !== 'rotate' &&
         Math.abs(mainRig.state.rotX - 0.08) < 0.015 &&
